@@ -1,4 +1,4 @@
-# MediSlot (ASP.NET Core MVC + EF Core + SQLite) - Lahore
+# MediSlot (ASP.NET Core MVC + EF Core + SQLite) - Appointment Booking Automation System
 
 ## Run
 1. Install the .NET 8 SDK
