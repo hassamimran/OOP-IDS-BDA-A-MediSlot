@@ -1,0 +1,81 @@
+@model PortalEarningsVm
+@{ ViewData["Title"] = "Earnings"; var d = Model.Doctor; }
+
+<h1 class="font-headline-lg text-headline-lg mb-1">Earnings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">Patients pay MediSlot. After each completed visit MediSlot keeps its commission and transfers the rest to your @d.PayoutLabel account (@d.PayoutAccount).</p>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-lg">
+    <div class="bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl p-space-lg shadow-md">
+        <span class="block font-label-sm text-label-sm opacity-80 uppercase tracking-wider">To be paid to you</span>
+        <span class="font-headline-lg text-headline-lg">@Format.Pkr(Model.Payable)</span>
+    </div>
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+        <span class="block font-label-sm text-label-sm text-outline">Already paid to you</span>
+        <span class="font-headline-md text-headline-md">@Format.Pkr(Model.PaidOut)</span>
+    </div>
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+        <span class="block font-label-sm text-label-sm text-outline">Booked, visit not done yet</span>
+        <span class="font-headline-md text-headline-md">@Format.Pkr(Model.Pending)</span>
+    </div>
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+        <span class="block font-label-sm text-label-sm text-outline">MediSlot commission (total)</span>
+        <span class="font-headline-md text-headline-md">@Format.Pkr(Model.TotalCommission)</span>
+    </div>
+</div>
+
+<h2 class="font-headline-md text-headline-md mb-space-sm">Transfers from MediSlot</h2>
+@if (!Model.Payouts.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg text-center text-on-surface-variant shadow-sm mb-space-lg">No transfers yet.</div>
+}
+else
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto mb-space-lg">
+        <table class="w-full text-left font-body-md text-body-md">
+            <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+                <tr><th class="p-3">Date</th><th class="p-3">Visits</th><th class="p-3">Sent to</th><th class="p-3">Reference</th><th class="p-3 text-right">Amount</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model.Payouts)
+            {
+                <tr class="border-t border-surface-container-high">
+                    <td class="p-3 whitespace-nowrap">@p.CreatedAt.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</td>
+                    <td class="p-3">@p.AppointmentCount</td>
+                    <td class="p-3">@p.Method - @p.Account</td>
+                    <td class="p-3">@p.Reference</td>
+                    <td class="p-3 text-right font-title-md text-secondary">+@Format.Pkr(p.Amount)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="font-headline-md text-headline-md mb-space-sm">Completed visits</h2>
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg text-center text-on-surface-variant shadow-sm">Mark an appointment as completed to start earning.</div>
+}
+else
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto">
+        <table class="w-full text-left font-body-md text-body-md">
+            <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+                <tr><th class="p-3">Date</th><th class="p-3">Patient</th><th class="p-3">Fee</th><th class="p-3">Commission</th><th class="p-3">Net earning</th><th class="p-3">Status</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var a in Model.Items)
+            {
+                <tr class="border-t border-surface-container-high">
+                    <td class="p-3 whitespace-nowrap">@a.Slot.StartTime.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</td>
+                    <td class="p-3">@a.Patient.FullName</td>
+                    <td class="p-3">@Format.Pkr(a.Fee)</td>
+                    <td class="p-3 text-error">-@Format.Pkr(a.CommissionAmount) (@a.CommissionPercent%)</td>
+                    <td class="p-3 font-title-md text-secondary">+@Format.Pkr(a.DoctorEarning)</td>
+                    <td class="p-3">@(a.PaymentStatus == PaymentStatus.PaidOut ? "Paid to you" : "Payout due")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

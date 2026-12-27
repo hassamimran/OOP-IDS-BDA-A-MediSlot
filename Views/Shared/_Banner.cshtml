@@ -1,0 +1,10 @@
+@model (string Title, string Sub, string Icon)
+<div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary-container text-on-primary px-space-lg py-space-md flex items-center justify-between gap-space-md shadow-sm">
+    <span class="absolute -right-6 -top-10 w-44 h-44 rounded-full bg-white/10"></span>
+    <span class="absolute right-24 -bottom-12 w-28 h-28 rounded-full bg-white/10"></span>
+    <div class="relative">
+        <span class="block font-headline-sm text-headline-sm">@Model.Title</span>
+        <span class="font-body-sm text-body-sm opacity-90">@Model.Sub</span>
+    </div>
+    <span class="relative material-symbols-outlined text-[56px] opacity-30 select-none hidden sm:block">@Model.Icon</span>
+</div>

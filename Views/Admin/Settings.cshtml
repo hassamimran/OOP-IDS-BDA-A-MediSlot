@@ -1,0 +1,15 @@
+@model SettingsVm
+@{ ViewData["Title"] = "Settings"; }
+
+<h1 class="font-headline-lg text-headline-lg mb-space-md">Settings</h1>
+
+<form method="post" asp-action="Settings" class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-sm max-w-xl">
+    <div>
+        <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Commission per appointment (%)</label>
+        <input name="CommissionPercent" type="number" min="0" max="50" step="1" value="@Model.CommissionPercent" required
+               class="w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container" />
+        <span class="font-label-sm text-label-sm text-outline">MediSlot keeps this share of each fee and pays the rest to the doctor. Applies to new bookings only.</span>
+        <span class="text-error font-label-sm text-label-sm block">@Html.ValidationMessage("CommissionPercent")</span>
+    </div>
+    <div><button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary">Save settings</button></div>
+</form>

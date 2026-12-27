@@ -1,0 +1,63 @@
+@model object?
+@{ var doctor = Model as string == "Doctor"; }
+<div class="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-primary to-primary-container text-on-primary p-space-xl flex-col justify-between gap-space-lg relative overflow-hidden">
+    <span class="material-symbols-outlined absolute -right-10 -top-10 text-[220px] opacity-10 select-none">medical_services</span>
+    <span class="material-symbols-outlined absolute -left-12 bottom-24 text-[180px] opacity-10 select-none">favorite</span>
+
+    <div class="relative" data-panel="Patient" hidden="@doctor">
+        <div class="flex flex-col gap-space-lg">
+            <div>
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 font-label-sm text-label-sm"><span class="material-symbols-outlined text-[16px]">verified</span>PMDC-verified doctors</span>
+                <h2 class="font-headline-lg text-headline-lg mt-3">Your health, on your schedule.</h2>
+                <p class="font-body-md text-body-md opacity-90 mt-2">Find the right doctor, see real availability and book in a few taps. No calls, no queues.</p>
+            </div>
+            @foreach (var (icon, title, text) in new[] {
+                ("search", "Find the right doctor", "Search by illness, doctor, specialty or hospital in Lahore."),
+                ("event_available", "Real availability", "See live slots for the next 7 days and pick your time."),
+                ("smartphone", "Pay from your own app", "Approve the payment in JazzCash, Easypaisa or your bank app."),
+                ("event_repeat", "Free rescheduling", "If a doctor cancels, pick a new time the same day without paying again.") })
+            {
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">@icon</span></span>
+                    <div><span class="block font-title-md">@title</span><span class="font-body-sm text-body-sm opacity-90">@text</span></div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="relative" data-panel="Doctor" hidden="@(!doctor)">
+        <div class="flex flex-col gap-space-lg">
+            <div>
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 font-label-sm text-label-sm"><span class="material-symbols-outlined text-[16px]">stethoscope</span>For doctors</span>
+                <h2 class="font-headline-lg text-headline-lg mt-3">Grow your practice with MediSlot.</h2>
+                <p class="font-body-md text-body-md opacity-90 mt-2">Let patients book you online and focus on what you do best.</p>
+            </div>
+            @foreach (var (icon, title, text) in new[] {
+                ("groups", "Reach more patients", "Get found by patients across Lahore searching for your specialty."),
+                ("calendar_month", "You control your time", "Set your own slots and consultation fee."),
+                ("account_balance_wallet", "Reliable payments", "Fees are collected up front and sent to your account after each visit."),
+                ("verified", "Verified badge", "A PMDC-verified profile builds trust with patients.") })
+            {
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">@icon</span></span>
+                    <div><span class="block font-title-md">@title</span><span class="font-body-sm text-body-sm opacity-90">@text</span></div>
+                </div>
+            }
+            <div class="rounded-xl bg-white/15 p-space-md">
+                <span class="block font-title-md mb-2">How joining works</span>
+                <ol class="flex flex-col gap-2 font-body-sm text-body-sm">
+                    <li class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center font-label-sm">1</span>Submit your details and PMDC documents</li>
+                    <li class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center font-label-sm">2</span>We verify your PMDC registration</li>
+                    <li class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center font-label-sm">3</span>Your profile goes live and bookings start</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div class="relative grid grid-cols-3 gap-2 text-center">
+        @foreach (var (num, label) in new[] { ("50+", "Doctors"), ("12", "Specialties"), ("Lahore", "Hospitals & clinics") })
+        {
+            <div class="rounded-xl bg-white/15 py-3"><span class="block font-headline-sm text-headline-sm">@num</span><span class="font-label-sm text-label-sm opacity-90">@label</span></div>
+        }
+    </div>
+</div>

@@ -1,0 +1,12 @@
+@model double
+@{
+    var r = Math.Round(Model * 2) / 2;   // nearest half star
+}
+<span class="inline-flex items-center" title="@Model.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) out of 5">
+    @for (var i = 1; i <= 5; i++)
+    {
+        var icon = r >= i || r < i - 0.5 ? "star" : "star_half";
+        var color = r >= i - 0.5 ? "#f5a623" : "#d0d5dd";
+        <span class="material-symbols-outlined text-[18px]" style="font-variation-settings:'FILL' 1;color:@color">@icon</span>
+    }
+</span>

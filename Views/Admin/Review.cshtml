@@ -1,0 +1,104 @@
+@model AdminDoctorReviewVm
+@{
+    var d = Model.Doctor;
+    ViewData["Title"] = "Review " + d.FullName;
+    const string cls = "w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container";
+    bool expired = d.PmdcExpiry.Date < DateTime.Today;
+    (string Label, string Value)[] rows = {
+        ("Full name", d.FullName), ("Gender", d.Gender), ("Email", Model.Account?.Email ?? d.Email), ("Mobile", Model.Account?.Phone ?? d.Phone),
+        ("CNIC", Format.Cnic(d.Cnic)), ("PMDC number", d.PmdcNumber), ("PMDC valid until", d.PmdcExpiry.ToString("d MMM yyyy") + (expired ? " (EXPIRED)" : "")), ("Specialty", d.Specialty.Name), ("Title", d.Title),
+        ("Qualifications", d.Qualifications), ("Experience", d.ExperienceYears + " years"), ("Fee", Format.Pkr(d.Fee)), ("Slot length", d.SlotMinutes + " minutes"),
+        ("Expertise", d.Expertise),
+        ("Hospital / clinic", $"{d.Hospital.Name}, {d.Hospital.Address}, {d.Hospital.City} ({(d.Hospital.IsClinic ? "clinic" : "hospital")}{(d.Hospital.IsApproved ? "" : ", new - not yet listed")})"),
+        ("Payout account", $"{d.PayoutLabel}: {d.PayoutTitle} - {d.PayoutAccount}"),
+        ("Submitted", d.SubmittedAt.ToString("d MMM yyyy, h:mm tt"))
+    };
+}
+
+<a asp-action="Doctors" asp-route-tab="@d.Status.ToString().ToLower()" class="inline-flex items-center gap-1 font-label-md text-label-md text-primary mb-space-sm"><span class="material-symbols-outlined text-[18px]">arrow_back</span>Back to list</a>
+<div class="flex flex-wrap items-center justify-between gap-2 mb-space-md">
+    <h1 class="font-headline-lg text-headline-lg">@d.FullName</h1>
+    <span class="px-3 py-1 rounded-full font-label-md text-label-md @(d.Status == VerificationStatus.Verified ? "bg-secondary-container text-on-secondary-container" : d.Status == VerificationStatus.Unverified ? "bg-error-container text-on-error-container" : "bg-tertiary-fixed text-on-tertiary-fixed")">@d.Status.ToString().ToLower()</span>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-5 gap-space-md">
+    <div class="xl:col-span-3 bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+        <h2 class="font-headline-sm text-headline-sm mb-space-sm">Submitted information</h2>
+        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-y-2 gap-x-4 font-body-md text-body-md">
+            @foreach (var (label, value) in rows)
+            {
+                <dt class="text-on-surface-variant font-label-md text-label-md">@label</dt>
+                <dd class="sm:col-span-2 break-words">@value</dd>
+            }
+            <dt class="text-on-surface-variant font-label-md text-label-md">About</dt>
+            <dd class="sm:col-span-2 break-words">@d.About</dd>
+        </dl>
+        @if (Model.OtherDoctorsAtPlace > 0)
+        {
+            <p class="font-label-sm text-label-sm text-on-surface-variant mt-space-sm">@Model.OtherDoctorsAtPlace other doctor(s) are registered at this hospital / clinic.</p>
+        }
+    </div>
+
+    <div class="xl:col-span-2 flex flex-col gap-space-md">
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-sm">
+            <h2 class="font-headline-sm text-headline-sm">Uploaded documents</h2>
+            @foreach (var (kind, label, file) in new[] { ("front", "CNIC (front)", d.CnicFrontFile), ("back", "CNIC (back)", d.CnicBackFile), ("pmdc", "PMDC certificate", d.PmdcCertificateFile) })
+            {
+                if (file != null)
+                {
+                    <a asp-action="Document" asp-route-id="@d.Id" asp-route-kind="@kind" target="_blank" class="px-3 py-2 rounded-lg border border-outline-variant font-label-md text-label-md hover:bg-surface-container-low inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[18px]">description</span>Open @label
+                    </a>
+                }
+                else
+                {
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">@label: no document on file.</p>
+                }
+            }
+        </div>
+
+        @if (d.Status == VerificationStatus.Pending)
+        {
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-sm">
+                <h2 class="font-headline-sm text-headline-sm">Verification checklist</h2>
+                <form method="post" asp-action="Approve" asp-route-id="@d.Id" class="flex flex-col gap-space-sm">
+                    <label class="flex items-start gap-2 font-body-sm text-body-sm">
+                        <input type="checkbox" name="cnicMatches" value="true" required class="mt-1" />
+                        <span>CNIC <strong>@Format.Cnic(d.Cnic)</strong> matches on the CNIC card, the PMDC certificate and the form.</span>
+                    </label>
+                    <label class="flex items-start gap-2 font-body-sm text-body-sm">
+                        <input type="checkbox" name="nameMatches" value="true" required class="mt-1" />
+                        <span>Full name <strong>@d.FullName</strong> matches on the CNIC, the PMDC certificate and the form.</span>
+                    </label>
+                    <label class="flex items-start gap-2 font-body-sm text-body-sm">
+                        <input type="checkbox" name="notExpired" value="true" required class="mt-1" />
+                        <span>PMDC certificate shows number <strong>@d.PmdcNumber</strong> and is not expired (valid until @d.PmdcExpiry.ToString("d MMM yyyy")).</span>
+                    </label>
+                    <button class="w-full py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary">Approve</button>
+                </form>
+                <form method="post" asp-action="Reject" asp-route-id="@d.Id" class="flex flex-col gap-space-sm border-t border-surface-container-high pt-space-sm">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant">Reason sent to the doctor</label>
+                    <textarea name="reason" rows="2" required minlength="5" maxlength="200" class="@cls" placeholder="e.g. CNIC on the PMDC certificate does not match."></textarea>
+                    <button class="w-full py-2.5 rounded-lg border border-error text-error font-title-md text-label-md hover:bg-error-container">Reject</button>
+                </form>
+            </div>
+        }
+        else if (d.Status == VerificationStatus.Unverified)
+        {
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-sm">
+                <h2 class="font-headline-sm text-headline-sm">Unverified</h2>
+                <p class="font-body-md text-body-md">@d.RejectionReason</p>
+            </div>
+        }
+        else if (d.User != null)
+        {
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-sm">
+                <h2 class="font-headline-sm text-headline-sm">Account</h2>
+                <p class="font-body-md text-body-md">@(d.User.IsActive ? "Active - visible to patients." : "Suspended - hidden from patients.")</p>
+                <form method="post" asp-action="ToggleUser" asp-route-id="@d.User.Id" asp-route-role="doctor">
+                    <button class="px-3 py-2 rounded-lg border @(d.User.IsActive ? "border-error text-error hover:bg-error-container" : "border-outline-variant hover:bg-surface-container-low") font-label-md text-label-md">@(d.User.IsActive ? "Suspend doctor" : "Reactivate doctor")</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

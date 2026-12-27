@@ -1,0 +1,238 @@
+@using MediSlot.Services
+@model DoctorDetailsVm
+@{
+    var d = Model.Doctor;
+    ViewData["Title"] = d.FullName;
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var isPatient = User.IsInRole("Patient");
+    var morning = Model.Slots.Where(s => s.StartTime.Hour < 14).ToList();
+    var evening = Model.Slots.Where(s => s.StartTime.Hour >= 14).ToList();
+    var returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+}
+
+<div class="max-w-[1280px] mx-auto px-margin py-space-lg">
+    <div class="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant mb-space-md">
+        <a asp-action="Index" class="flex items-center gap-1 hover:text-primary"><span class="material-symbols-outlined text-[16px]">arrow_back</span>Doctors</a>
+        <span>/</span><span>@d.Specialty.Name</span><span>/</span><span class="text-primary">@d.FullName</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+        <div class="lg:col-span-8 flex flex-col gap-space-md">
+
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col sm:flex-row gap-space-md">
+                <div class="w-32 h-32 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline-xl text-headline-xl flex-shrink-0">@Format.Initials(d.FullName)</div>
+                <div class="flex-1">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h1 class="font-headline-lg text-headline-lg flex items-center gap-2">@d.FullName <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm" title="PMDC registration verified by MediSlot"><span class="material-symbols-outlined text-[16px]">verified</span>PMDC verified</span></h1>
+                            <p class="font-title-md text-label-md text-primary">@d.Title</p>
+                        </div>
+                        <div class="flex items-center gap-1 bg-surface-container-low px-3 py-1.5 rounded-lg">
+                            <span class="material-symbols-outlined text-tertiary-container" style="font-variation-settings:'FILL' 1;">star</span>
+                            <span class="font-title-md">@d.Rating.ToString("0.0")</span>
+                            <span class="text-outline font-label-sm text-label-sm">(@d.ReviewCount reviews)</span>
+                        </div>
+                    </div>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">@d.Qualifications</p>
+                    <div class="grid grid-cols-3 gap-space-sm mt-space-md">
+                        <div class="bg-surface-container-low rounded-lg p-3"><span class="block font-label-sm text-label-sm text-outline">Experience</span><span class="font-title-md">@d.ExperienceYears+ years</span></div>
+                        <div class="bg-surface-container-low rounded-lg p-3"><span class="block font-label-sm text-label-sm text-outline">Fee</span><span class="font-title-md">@Format.Pkr(d.Fee)</span></div>
+                        <div class="bg-surface-container-low rounded-lg p-3"><span class="block font-label-sm text-label-sm text-outline">Per visit</span><span class="font-title-md">@Model.SelectedLocation.SlotMinutes mins</span></div>
+                    </div>
+                    <p class="flex items-center gap-2 mt-space-md font-body-sm text-body-sm text-on-surface-variant">
+                        <span class="material-symbols-outlined text-primary text-[20px]">apartment</span>
+                        Practises at @string.Join(" and ", Model.Locations.Select(l => l.Hospital.Name))
+                    </p>
+                </div>
+            </div>
+
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+                <h2 class="font-headline-sm text-headline-sm flex items-center gap-2 mb-space-sm"><span class="material-symbols-outlined text-primary">pin_drop</span>@(Model.Locations.Count > 1 ? "Choose where to visit" : "Location")</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-@(Math.Min(Model.Locations.Count, 2)) gap-space-sm">
+                    @foreach (var loc in Model.Locations)
+                    {
+                        var on = loc.Id == Model.SelectedLocationId;
+                        <a asp-action="Details" asp-route-id="@d.Id" asp-route-locationId="@loc.Id"
+                           class="rounded-xl border-2 p-3 flex items-start gap-3 transition-colors @(on ? "border-primary bg-secondary-container" : "border-outline-variant hover:bg-surface-container-low")">
+                            <span class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-primary">@(loc.Hospital.IsClinic ? "clinical_notes" : "local_hospital")</span></span>
+                            <span>
+                                <span class="block font-title-md text-label-md">@loc.Hospital.Name</span>
+                                <span class="block font-body-sm text-body-sm text-on-surface-variant">@loc.Hospital.Address</span>
+                                <span class="block font-label-sm text-label-sm text-outline mt-1">@(loc.Hospital.IsClinic ? "Private clinic" : "Hospital") - @loc.SlotMinutes min visits</span>
+                            </span>
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+                <div class="flex items-center justify-between mb-space-sm">
+                    <h2 class="font-headline-sm text-headline-sm flex items-center gap-2"><span class="material-symbols-outlined text-primary">calendar_month</span>Select date at @Model.SelectedLocation.Hospital.Name</h2>
+                    <span class="font-label-md text-label-md text-on-surface-variant">@Model.SelectedDate.ToString("MMMM yyyy")</span>
+                </div>
+                <div class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                    @foreach (var day in Model.Days)
+                    {
+                        var active = day.Date == Model.SelectedDate;
+                        var key = Format.DateKey(day.Date);
+                        <a asp-action="Details" asp-route-id="@d.Id" asp-route-date="@key" asp-route-locationId="@Model.SelectedLocationId"
+                           class="rounded-lg p-2 text-center transition-colors @(active ? "bg-primary text-on-primary" : "bg-surface-container-low hover:bg-surface-container-high") @(day.FreeSlots == 0 && !active ? "opacity-50" : "")">
+                            <span class="block font-label-sm text-label-sm">@day.Date.ToString("ddd")</span>
+                            <span class="block font-title-md">@day.Date.ToString("MMM d")</span>
+                            <span class="block font-label-sm text-label-sm opacity-80">@day.FreeSlots slots</span>
+                        </a>
+                    }
+                </div>
+
+                <h2 class="font-headline-sm text-headline-sm flex items-center gap-2 mt-space-lg mb-space-sm"><span class="material-symbols-outlined text-primary">schedule</span>Available time slots</h2>
+
+                @if (!Model.Slots.Any())
+                {
+                    <p class="font-body-md text-body-md text-on-surface-variant">No slots on this date at this location. Please pick another day.</p>
+                }
+                @foreach (var (label, icon, list) in new[] { ("Morning", "wb_sunny", morning), ("Evening", "nights_stay", evening) })
+                {
+                    if (!list.Any()) { continue; }
+                    <p class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant mt-space-sm mb-2"><span class="material-symbols-outlined text-[18px]">@icon</span>@label</p>
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        @foreach (var s in list)
+                        {
+                            <label class="@(s.IsBooked ? "cursor-not-allowed opacity-50" : "cursor-pointer")">
+                                <input type="radio" name="slotId" value="@s.Id" form="booking-form" class="peer sr-only"
+                                       data-label="@Format.Full(s.StartTime)" disabled="@s.IsBooked" checked="@(Model.SelectedSlotId == s.Id)" />
+                                <div class="rounded-lg border border-outline-variant py-2.5 text-center transition-colors hover:bg-surface-container-low peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary">
+                                    <span class="block font-title-md text-label-md">@Format.Time(s.StartTime)</span>
+                                    <span class="block font-label-sm text-label-sm opacity-70">@(s.IsBooked ? "Booked" : "Available")</span>
+                                </div>
+                            </label>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+                <h2 class="font-headline-sm text-headline-sm flex items-center gap-2 mb-space-sm"><span class="material-symbols-outlined text-primary">stethoscope</span>About &amp; expertise</h2>
+                <p class="font-body-md text-body-md text-on-surface-variant mb-space-sm">@d.About</p>
+                <div class="flex flex-wrap gap-2">
+                    @foreach (var e in d.ExpertiseList)
+                    {
+                        <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">@e</span>
+                    }
+                </div>
+            </div>
+
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+                <h2 class="font-headline-sm text-headline-sm flex items-center gap-2 mb-space-sm"><span class="material-symbols-outlined text-primary">reviews</span>Patient reviews</h2>
+                @if (!Model.Reviews.Any())
+                {
+                    <p class="font-body-md text-body-md text-on-surface-variant">No written reviews yet.</p>
+                }
+                else
+                {
+                    <div class="flex flex-col divide-y divide-surface-container-high">
+                        @foreach (var r in Model.Reviews)
+                        {
+                            var parts = r.Patient.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                            var shown = parts.Length > 1 ? parts[0] + " " + parts[^1][0] + "." : parts[0];
+                            <div class="py-3 first:pt-0 last:pb-0">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2"><partial name="_Stars" model="(double)r.Rating" /><span class="font-title-md text-label-md">@shown</span></div>
+                                    <span class="font-label-sm text-label-sm text-outline">@r.CreatedAt.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(r.Comment)) { <p class="font-body-md text-body-md text-on-surface-variant mt-1">@r.Comment</p> }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <aside class="lg:col-span-4">
+            <div class="lg:sticky lg:top-28 bg-surface-container-lowest rounded-xl shadow-md p-space-lg flex flex-col gap-space-md">
+                <div class="flex items-center justify-between">
+                    <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Booking summary</span>
+                    <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">In-clinic OPD</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center font-title-md">@Format.Initials(d.FullName)</span>
+                    <div><span class="block font-title-md">@d.FullName</span><span class="font-body-sm text-body-sm text-on-surface-variant">@d.Specialty.Name</span></div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-primary">event</span>
+                    <div><span class="block font-label-sm text-label-sm text-outline">Date &amp; time</span>
+                        <span id="summary-time" class="font-title-md text-label-md">Select a time slot</span></div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="material-symbols-outlined text-primary">pin_drop</span>
+                    <div><span class="block font-label-sm text-label-sm text-outline">Location</span>
+                        <span class="font-body-sm text-body-sm">@Model.SelectedLocation.Hospital.Name, @Model.SelectedLocation.Hospital.Address</span></div>
+                </div>
+
+                @if (isPatient)
+                {
+                    <form id="booking-form" method="post" asp-controller="Appointments" asp-action="Book" class="flex flex-col gap-space-sm">
+                        <input type="hidden" name="doctorId" value="@d.Id" />
+                        <div>
+                            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Mobile number</label>
+                            <input name="phone" value="@Model.Phone" required placeholder="03001234567" data-phone
+                                   inputmode="numeric" maxlength="11" minlength="11" pattern="03[0-9]{9}" autocomplete="tel"
+                                   title="11 digits, numbers only, starting with 03"
+                                   class="w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container" />
+                        </div>
+                        <div>
+                            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Symptoms or purpose (optional)</label>
+                            <textarea name="notes" rows="2" maxlength="300"
+                                      class="w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container"></textarea>
+                        </div>
+                    </form>
+
+                    <div class="border-t border-surface-container-high pt-space-sm flex flex-col gap-1 font-body-md text-body-md">
+                        <div class="flex justify-between"><span class="text-on-surface-variant">Consultation fee</span><span>@Format.Pkr(d.Fee)</span></div>
+                        <div class="flex justify-between"><span class="text-on-surface-variant">MediSlot booking fee</span><span>Free</span></div>
+                        <div class="flex justify-between font-title-md text-primary"><span>Total to pay</span><span>@Format.Pkr(d.Fee)</span></div>
+                    </div>
+
+                    <button type="submit" form="booking-form" id="btn-confirm" disabled
+                            class="w-full py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span class="material-symbols-outlined">payments</span>Proceed to payment
+                    </button>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant text-center">Your slot is held for @BookingService.ReserveMinutes minutes while you pay.</p>
+                }
+                else if (isAuth)
+                {
+                    <div class="border-t border-surface-container-high pt-space-sm flex justify-between font-title-md text-primary"><span>Fee</span><span>@Format.Pkr(d.Fee)</span></div>
+                    <div class="rounded-lg bg-surface-container-low p-3 font-label-sm text-label-sm text-on-surface-variant">Only patient accounts can book appointments.</div>
+                }
+                else
+                {
+                    <div class="border-t border-surface-container-high pt-space-sm flex justify-between font-title-md text-primary"><span>Fee</span><span>@Format.Pkr(d.Fee)</span></div>
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl"
+                       class="w-full py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary shadow-sm flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined">login</span>Login to book
+                    </a>
+                }
+
+                <div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant">
+                    <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-secondary">verified_user</span>Confirmed after payment</span>
+                    <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-secondary">cancel</span>Free rescheduling</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    var btn = document.getElementById('btn-confirm');
+    var out = document.getElementById('summary-time');
+    function sync() {
+        var c = document.querySelector('input[name="slotId"]:checked');
+        if (c) {
+            out.textContent = c.dataset.label;
+            if (btn) btn.disabled = false;
+        }
+    }
+    document.querySelectorAll('input[name="slotId"]').forEach(function (r) { r.addEventListener('change', sync); });
+    sync();
+</script>
+}

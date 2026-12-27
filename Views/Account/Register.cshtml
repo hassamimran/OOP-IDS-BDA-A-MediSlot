@@ -1,0 +1,298 @@
+@using MediSlot.Helpers
+@model RegisterPageVm
+@{
+    ViewData["Title"] = "Create account";
+    const string cls = "w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container";
+    const string lbl = "font-label-sm text-label-sm text-on-surface-variant block mb-1";
+    const string err = "text-error font-label-sm text-label-sm";
+    const string hint = "font-label-sm text-label-sm text-outline mt-1 block";
+    bool isDoctor = Model.Type == "Doctor";
+    var d = Model.Doctor;
+}
+
+<div class="max-w-[1100px] mx-auto px-margin py-space-xl">
+    <div class="bg-surface-container-lowest rounded-xl shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <partial name="_AuthPanel" model="@(isDoctor ? "Doctor" : "Patient")" />
+        <div class="lg:col-span-7 p-space-xl">
+            <h1 class="font-headline-lg text-headline-lg">Create your account</h1>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-space-md">Choose how you want to use MediSlot.</p>
+
+            <div class="grid grid-cols-2 gap-space-sm mb-space-md" id="type-tabs">
+                <button type="button" data-tab="Patient" class="type-tab rounded-xl border-2 p-3 text-left @(isDoctor ? "border-outline-variant" : "border-primary bg-secondary-container")">
+                    <span class="material-symbols-outlined text-primary">person</span>
+                    <span class="block font-title-md text-label-md">I am a patient</span>
+                    <span class="block font-label-sm text-label-sm text-on-surface-variant">Find doctors and book appointments</span>
+                </button>
+                <button type="button" data-tab="Doctor" class="type-tab rounded-xl border-2 p-3 text-left @(isDoctor ? "border-primary bg-secondary-container" : "border-outline-variant")">
+                    <span class="material-symbols-outlined text-primary">stethoscope</span>
+                    <span class="block font-title-md text-label-md">I am a doctor</span>
+                    <span class="block font-label-sm text-label-sm text-on-surface-variant">Join MediSlot (PMDC verification)</span>
+                </button>
+            </div>
+
+            @* ================= PATIENT ================= *@
+            <div id="tab-Patient" hidden="@isDoctor">
+            <form method="post" asp-action="RegisterPatient" class="flex flex-col gap-space-sm">
+                @if (!isDoctor && ViewData.ModelState[""] is { Errors.Count: > 0 } pgen)
+                {
+                    <div class="rounded-lg bg-error-container text-on-error-container p-3 font-label-md text-label-md">@pgen.Errors[0].ErrorMessage</div>
+                }
+                <div>
+                    <label for="FullName" class="@lbl">Full name</label>
+                    <input id="FullName" name="FullName" type="text" value="@Model.Patient.FullName" maxlength="60" required autocomplete="name" data-name class="@cls" />
+                    <span class="@err">@Html.ValidationMessage("FullName")</span>
+                </div>
+                <div>
+                    <label for="Email" class="@lbl">Email</label>
+                    <input id="Email" name="Email" type="email" value="@Model.Patient.Email" maxlength="254" required autocomplete="email" placeholder="name@example.com" data-email class="@cls" />
+                    <span class="@err">@Html.ValidationMessage("Email")</span>
+                </div>
+                <div>
+                    <label for="Phone" class="@lbl">Mobile number (11 digits)</label>
+                    <input id="Phone" name="Phone" type="text" value="@Model.Patient.Phone" required data-phone inputmode="numeric" maxlength="11" minlength="11" pattern="03[0-9]{9}" autocomplete="tel" placeholder="03001234567" title="11 digits, numbers only, starting with 03" class="@cls" />
+                    <span class="@err">@Html.ValidationMessage("Phone")</span>
+                    <span class="@hint">Appointment reminders are sent to this number on WhatsApp.</span>
+                </div>
+                <div>
+                    <label for="Password" class="@lbl">Password</label>
+                    <input id="Password" name="Password" type="password" required maxlength="64" autocomplete="new-password" data-pw-rules class="@cls" />
+                    <span class="@err">@Html.ValidationMessage("Password")</span>
+                    <partial name="_PasswordRules" />
+                </div>
+                <div>
+                    <label for="ConfirmPassword" class="@lbl">Confirm password</label>
+                    <input id="ConfirmPassword" name="ConfirmPassword" type="password" required maxlength="64" autocomplete="new-password" data-confirm class="@cls" />
+                    <span class="@err">@Html.ValidationMessage("ConfirmPassword")</span>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary shadow-sm mt-2">Create patient account</button>
+                <p class="font-label-sm text-label-sm text-outline text-center">We will email you a 6-digit code to verify your address.</p>
+            </form>
+            </div>
+
+            @* ================= DOCTOR ================= *@
+            <div id="tab-Doctor" hidden="@(!isDoctor)">
+            <form method="post" asp-action="RegisterDoctor" enctype="multipart/form-data" class="flex flex-col gap-space-md">
+                <div class="rounded-lg bg-surface-container-low p-3 font-body-sm text-body-sm text-on-surface-variant flex gap-2">
+                    <span class="material-symbols-outlined text-primary">verified_user</span>
+                    <span>Your account is created after the MediSlot admin verifies your CNIC and PMDC documents. This usually takes 1 to 2 working days.</span>
+                </div>
+                @if (isDoctor && !ViewData.ModelState.IsValid)
+                {
+                    <div class="rounded-lg bg-error-container text-on-error-container p-3 font-label-md text-label-md">Please fix the highlighted problems below.</div>
+                }
+
+                <fieldset class="flex flex-col gap-space-sm">
+                    <legend class="font-title-md text-title-md mb-1">1. Account</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+                        <div>
+                            <label for="d-FullName" class="@lbl">Full name (as on PMDC)</label>
+                            <input id="d-FullName" name="Doctor.FullName" value="@d.FullName" maxlength="60" required data-name class="@cls" placeholder="Farhan Malik" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.FullName")</span>
+                        </div>
+                        <div>
+                            <label for="d-Gender" class="@lbl">Gender</label>
+                            <select id="d-Gender" name="Doctor.Gender" required class="@cls">
+                                <option value="">Select</option>
+                                <option value="Male" selected="@(d.Gender == "Male")">Male</option>
+                                <option value="Female" selected="@(d.Gender == "Female")">Female</option>
+                            </select>
+                            <span class="@err">@Html.ValidationMessage("Doctor.Gender")</span>
+                        </div>
+                        <div>
+                            <label for="d-Email" class="@lbl">Email</label>
+                            <input id="d-Email" name="Doctor.Email" type="email" value="@d.Email" maxlength="254" required data-email class="@cls" placeholder="name@example.com" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.Email")</span>
+                        </div>
+                        <div>
+                            <label for="d-Phone" class="@lbl">Mobile number (11 digits)</label>
+                            <input id="d-Phone" name="Doctor.Phone" value="@d.Phone" required data-phone inputmode="numeric" maxlength="11" minlength="11" pattern="03[0-9]{9}" class="@cls" placeholder="03001234567" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.Phone")</span>
+                        </div>
+                        <div>
+                            <label for="d-Password" class="@lbl">Password</label>
+                            <input id="d-Password" name="Doctor.Password" type="password" required maxlength="64" autocomplete="new-password" data-pw-rules class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.Password")</span>
+                        </div>
+                        <div>
+                            <label for="d-ConfirmPassword" class="@lbl">Confirm password</label>
+                            <input id="d-ConfirmPassword" name="Doctor.ConfirmPassword" type="password" required maxlength="64" autocomplete="new-password" data-confirm class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.ConfirmPassword")</span>
+                        </div>
+                    </div>
+                    <partial name="_PasswordRules" />
+                </fieldset>
+
+                <fieldset class="flex flex-col gap-space-sm">
+                    <legend class="font-title-md text-title-md mb-1">2. Identity &amp; PMDC licence</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+                        <div>
+                            <label for="d-PmdcNumber" class="@lbl">PMDC registration number</label>
+                            <input id="d-PmdcNumber" name="Doctor.PmdcNumber" value="@d.PmdcNumber" required maxlength="8" data-pmdc class="@cls" placeholder="12345-P" />
+                            <span class="@hint">Exactly as on your PMDC certificate, e.g. 12345-P</span>
+                            <span class="@err">@Html.ValidationMessage("Doctor.PmdcNumber")</span>
+                        </div>
+                        <div>
+                            <label for="d-Cnic" class="@lbl">CNIC (13 digits, no dashes)</label>
+                            <input id="d-Cnic" name="Doctor.Cnic" value="@d.Cnic" required inputmode="numeric" maxlength="13" minlength="13" data-cnic class="@cls" placeholder="3520212345671" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.Cnic")</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="d-PmdcExpiry" class="@lbl">PMDC certificate valid until</label>
+                        <input id="d-PmdcExpiry" name="Doctor.PmdcExpiry" type="date" value="@d.PmdcExpiry?.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" required class="@cls" />
+                        <span class="@err">@Html.ValidationMessage("Doctor.PmdcExpiry")</span>
+                    </div>
+                    @foreach (var (field, label) in new[] { ("cnicFront", "CNIC front"), ("cnicBack", "CNIC back"), ("pmdcCertificate", "PMDC certificate") })
+                    {
+                        <div>
+                            <label for="@field" class="@lbl">Upload @label (PDF, JPG or PNG, max 2 MB)</label>
+                            <input id="@field" name="@field" type="file" required accept=".pdf,.jpg,.jpeg,.png" data-file class="@cls" />
+                            <span class="@err">@Html.ValidationMessage(field)</span>
+                        </div>
+                    }
+                    <span class="@hint">Stored encrypted; only the MediSlot admin can see them. Re-select the files if the form reloads.</span>
+                </fieldset>
+
+                <fieldset class="flex flex-col gap-space-sm">
+                    <legend class="font-title-md text-title-md mb-1">3. Professional details</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+                        <div>
+                            <label for="d-SpecialtyId" class="@lbl">Specialty</label>
+                            <select id="d-SpecialtyId" name="Doctor.SpecialtyId" required class="@cls">
+                                <option value="0">Select specialty</option>
+                                @foreach (var s in Model.Specialties)
+                                {
+                                    <option value="@s.Id" selected="@(d.SpecialtyId == s.Id)">@s.Name</option>
+                                }
+                            </select>
+                            <span class="@err">@Html.ValidationMessage("Doctor.SpecialtyId")</span>
+                        </div>
+                        <div>
+                            <label for="d-Title" class="@lbl">Professional title</label>
+                            <input id="d-Title" name="Doctor.Title" value="@d.Title" required maxlength="60" data-text class="@cls" placeholder="Consultant Cardiologist" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.Title")</span>
+                        </div>
+                        <div>
+                            <label for="d-Qualifications" class="@lbl">Qualifications</label>
+                            <input id="d-Qualifications" name="Doctor.Qualifications" value="@d.Qualifications" required maxlength="80" data-text class="@cls" placeholder="MBBS, FCPS (Cardiology)" />
+                            <span class="@hint">Must include MBBS (or BDS for dentists)</span>
+                            <span class="@err">@Html.ValidationMessage("Doctor.Qualifications")</span>
+                        </div>
+                        <div>
+                            <label for="d-ExperienceYears" class="@lbl">Experience (years)</label>
+                            <input id="d-ExperienceYears" name="Doctor.ExperienceYears" type="number" min="0" max="60" step="1" value="@d.ExperienceYears" required class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.ExperienceYears")</span>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="d-Expertise" class="@lbl">Expertise / illnesses you treat (comma separated)</label>
+                            <input id="d-Expertise" name="Doctor.Expertise" value="@d.Expertise" required maxlength="200" data-text class="@cls" placeholder="Migraine, Epilepsy, Stroke" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.Expertise")</span>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="d-About" class="@lbl">About you (20 to 500 characters)</label>
+                            <textarea id="d-About" name="Doctor.About" rows="3" required minlength="20" maxlength="500" class="@cls">@d.About</textarea>
+                            <span class="@err">@Html.ValidationMessage("Doctor.About")</span>
+                        </div>
+                        <div>
+                            <label for="d-Fee" class="@lbl">Consultation fee (PKR)</label>
+                            <input id="d-Fee" name="Doctor.Fee" type="number" min="10" max="20000" step="1" value="@d.Fee" required class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.Fee")</span>
+                        </div>
+                        <div>
+                            <label for="d-SlotMinutes" class="@lbl">Minutes per appointment</label>
+                            <select id="d-SlotMinutes" name="Doctor.SlotMinutes" class="@cls">
+                                @foreach (var m in new[] { 15, 20, 30 })
+                                {
+                                    <option value="@m" selected="@(d.SlotMinutes == m)">@m minutes</option>
+                                }
+                            </select>
+                            <span class="@err">@Html.ValidationMessage("Doctor.SlotMinutes")</span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="flex flex-col gap-space-sm">
+                    <legend class="font-title-md text-title-md mb-1">4. Hospital or clinic</legend>
+                    <div>
+                        <label for="d-HospitalId" class="@lbl">Where do you practise? (MediSlot currently works in Lahore only)</label>
+                        <select id="d-HospitalId" name="Doctor.HospitalId" required class="@cls" data-hospital-select>
+                            <option value="-1">Select hospital / clinic</option>
+                            @foreach (var h in Model.Hospitals)
+                            {
+                                <option value="@h.Id" selected="@(d.HospitalId == h.Id)">@h.Name</option>
+                            }
+                            <option value="0" selected="@(d.HospitalId == 0)">My hospital / clinic is not listed</option>
+                        </select>
+                        <span class="@err">@Html.ValidationMessage("Doctor.HospitalId")</span>
+                    </div>
+                    <div id="new-hospital" hidden="@(d.HospitalId != 0)">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm p-3 rounded-lg bg-surface-container-low">
+                        <div class="sm:col-span-2">
+                            <label for="d-NewHospitalName" class="@lbl">Hospital / clinic name</label>
+                            <input id="d-NewHospitalName" name="Doctor.NewHospitalName" value="@d.NewHospitalName" maxlength="80" data-text class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.NewHospitalName")</span>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="d-NewHospitalAddress" class="@lbl">Area / address in Lahore</label>
+                            <input id="d-NewHospitalAddress" name="Doctor.NewHospitalAddress" value="@d.NewHospitalAddress" maxlength="120" data-text class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.NewHospitalAddress")</span>
+                        </div>
+                        <label class="sm:col-span-2 flex items-center gap-2 font-body-sm text-body-sm">
+                            <input type="checkbox" name="Doctor.NewIsClinic" value="true" checked="@d.NewIsClinic" /> This is a private clinic (not a hospital)
+                        </label>
+                    </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="flex flex-col gap-space-sm">
+                    <legend class="font-title-md text-title-md mb-1">5. Payout account</legend>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">The account where you want to receive your earnings.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+                        <div>
+                            <label for="d-PayoutMethod" class="@lbl">Method</label>
+                            <select id="d-PayoutMethod" name="Doctor.PayoutMethod" class="@cls" data-account-method="d-PayoutAccount" data-account-iban="true" data-bank-box="payout-bank-box">
+                                @foreach (var m in new[] { "JazzCash", "Easypaisa", "Bank" })
+                                {
+                                    <option value="@m" selected="@(d.PayoutMethod == m)">@(m == "Bank" ? "Bank account (IBAN)" : m)</option>
+                                }
+                            </select>
+                            <span class="@err">@Html.ValidationMessage("Doctor.PayoutMethod")</span>
+                        </div>
+                        <div id="payout-bank-box" class="sm:col-span-2" hidden="@(d.PayoutMethod != "Bank")">
+                            <label for="d-PayoutBank" class="@lbl">Your bank</label>
+                            <select id="d-PayoutBank" name="Doctor.PayoutBank" class="@cls">
+                                <option value="">Select bank</option>
+                                @foreach (var b in Banks.All) { <option value="@b.Code" selected="@(d.PayoutBank == b.Code)">@b.Name</option> }
+                            </select>
+                            <span class="@err">@Html.ValidationMessage("Doctor.PayoutBank")</span>
+                        </div>
+                        <div>
+                            <label for="d-PayoutTitle" class="@lbl">Account holder name</label>
+                            <input id="d-PayoutTitle" name="Doctor.PayoutTitle" value="@d.PayoutTitle" required maxlength="60" data-name class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.PayoutTitle")</span>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="d-PayoutAccount" class="@lbl">Mobile number or IBAN</label>
+                            <input id="d-PayoutAccount" name="Doctor.PayoutAccount" value="@d.PayoutAccount" required maxlength="30" class="@cls" />
+                            <span class="@err">@Html.ValidationMessage("Doctor.PayoutAccount")</span>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div>
+                    <label class="flex items-start gap-2 font-body-sm text-body-sm">
+                        <input type="checkbox" name="Doctor.Declaration" value="true" required checked="@d.Declaration" class="mt-1" />
+                        I confirm that all the information and documents I submitted are true and that I hold a valid PMDC registration.
+                    </label>
+                    <span class="@err">@Html.ValidationMessage("Doctor.Declaration")</span>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary shadow-sm">Submit for verification</button>
+            </form>
+            </div>
+
+            <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-md">
+                Already have an account? <a asp-action="Login" class="text-primary font-semibold hover:underline">Login</a>
+            </p>
+        </div>
+    </div>
+</div>

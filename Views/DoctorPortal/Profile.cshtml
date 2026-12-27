@@ -1,0 +1,97 @@
+@using MediSlot.Helpers
+@using MediSlot.Services
+@model PortalProfilePageVm
+@{
+    ViewData["Title"] = "My profile";
+    var d = Model.Doctor;
+    var f = Model.Form;
+    const string cls = "w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container";
+    const string lbl = "font-label-sm text-label-sm text-on-surface-variant block mb-1";
+    const string err = "text-error font-label-sm text-label-sm";
+}
+
+<h1 class="font-headline-lg text-headline-lg mb-space-md">My profile</h1>
+
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg mb-space-md">
+    <h2 class="font-headline-sm text-headline-sm mb-space-sm flex items-center gap-2">Verified details <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm"><span class="material-symbols-outlined text-[16px]">verified</span>PMDC verified</span></h2>
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-y-1 gap-x-6 font-body-md text-body-md">
+        <div><dt class="inline text-on-surface-variant">Name: </dt><dd class="inline">@d.FullName</dd></div>
+        <div><dt class="inline text-on-surface-variant">PMDC number: </dt><dd class="inline">@d.PmdcNumber</dd></div>
+        <div><dt class="inline text-on-surface-variant">Qualifications: </dt><dd class="inline">@d.Qualifications</dd></div>
+        <div><dt class="inline text-on-surface-variant">Specialty: </dt><dd class="inline">@d.Specialty.Name</dd></div>
+        <div class="sm:col-span-2"><dt class="inline text-on-surface-variant">Hospital / clinic: </dt><dd class="inline">@d.Hospital.Name, @d.Hospital.City</dd></div>
+    </dl>
+    <p class="font-label-sm text-label-sm text-outline mt-2">These were verified by MediSlot and cannot be edited. Contact support to change them.</p>
+</div>
+
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg mb-space-md">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-space-sm">
+        <h2 class="font-headline-sm text-headline-sm flex items-center gap-2"><span class="material-symbols-outlined text-primary">pin_drop</span>Practice locations &amp; schedule</h2>
+        <a asp-action="Locations" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary flex items-center gap-1"><span class="material-symbols-outlined text-[18px]">edit_calendar</span>Manage locations &amp; timings</a>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
+        @foreach (var l in Model.Locations)
+        {
+            <div class="rounded-xl bg-surface-container-low p-3">
+                <span class="flex items-center gap-2 font-title-md text-label-md"><span class="material-symbols-outlined text-primary text-[20px]">@(l.Hospital.IsClinic ? "clinical_notes" : "local_hospital")</span>@l.Hospital.Name</span>
+                <ul class="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                    @foreach (var line in ScheduleService.Summarize(l.Blocks)) { <li>@line</li> }
+                </ul>
+            </div>
+        }
+    </div>
+</div>
+
+<form method="post" asp-action="Profile" class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg grid grid-cols-1 sm:grid-cols-2 gap-space-sm max-w-3xl">
+    <div>
+        <label class="@lbl">Consultation fee (PKR)</label>
+        <input name="Form.Fee" type="number" min="10" max="20000" step="1" value="@f.Fee" required class="@cls" />
+        <span class="font-label-sm text-label-sm text-outline">Applies to new bookings only.</span>
+        <span class="@err block">@Html.ValidationMessage("Form.Fee")</span>
+    </div>
+    <div class="sm:col-span-2">
+        <label class="@lbl">Expertise (comma separated)</label>
+        <input name="Form.Expertise" value="@f.Expertise" required maxlength="200" data-text class="@cls" />
+        <span class="@err">@Html.ValidationMessage("Form.Expertise")</span>
+    </div>
+    <div class="sm:col-span-2">
+        <label class="@lbl">About you (20 to 500 characters)</label>
+        <textarea name="Form.About" rows="3" required minlength="20" maxlength="500" class="@cls">@f.About</textarea>
+        <span class="@err">@Html.ValidationMessage("Form.About")</span>
+    </div>
+    <div>
+        <label class="@lbl">Mobile number</label>
+        <input name="Form.Phone" value="@f.Phone" required data-phone inputmode="numeric" maxlength="11" minlength="11" pattern="03[0-9]{9}" class="@cls" />
+        <span class="@err">@Html.ValidationMessage("Form.Phone")</span>
+    </div>
+    <div class="sm:col-span-2 border-t border-surface-container-high pt-space-sm">
+        <span class="font-title-md text-title-md block">Payout account</span>
+        <span class="font-body-sm text-body-sm text-on-surface-variant">After each completed visit MediSlot keeps its commission and sends the rest of the fee to this account. See the Earnings page for the details.</span>
+    </div>
+    <div>
+        <label class="@lbl">Method</label>
+        <select id="p-method" name="Form.PayoutMethod" class="@cls" data-account-method="p-account" data-account-iban="true" data-bank-box="payout-bank-box">
+            @foreach (var m in new[] { "JazzCash", "Easypaisa", "Bank" }) { <option value="@m" selected="@(f.PayoutMethod == m)">@(m == "Bank" ? "Bank account (IBAN)" : m)</option> }
+        </select>
+        <span class="@err">@Html.ValidationMessage("Form.PayoutMethod")</span>
+    </div>
+    <div id="payout-bank-box" class="sm:col-span-2" hidden="@(f.PayoutMethod != "Bank")">
+        <label for="p-bank" class="@lbl">Your bank</label>
+        <select id="p-bank" name="Form.PayoutBank" class="@cls">
+            <option value="">Select bank</option>
+            @foreach (var b in Banks.All) { <option value="@b.Code" selected="@(f.PayoutBank == b.Code)">@b.Name</option> }
+        </select>
+        <span class="@err">@Html.ValidationMessage("Form.PayoutBank")</span>
+                        </div>
+    <div>
+        <label class="@lbl">Account holder name</label>
+        <input name="Form.PayoutTitle" value="@f.PayoutTitle" required maxlength="60" data-name class="@cls" />
+        <span class="@err">@Html.ValidationMessage("Form.PayoutTitle")</span>
+    </div>
+    <div class="sm:col-span-2">
+        <label class="@lbl">Mobile number or IBAN</label>
+        <input id="p-account" name="Form.PayoutAccount" value="@f.PayoutAccount" required maxlength="30" class="@cls" />
+        <span class="@err">@Html.ValidationMessage("Form.PayoutAccount")</span>
+    </div>
+    <div class="sm:col-span-2"><button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary">Save profile</button></div>
+</form>

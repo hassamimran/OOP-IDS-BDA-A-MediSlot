@@ -1,0 +1,93 @@
+@using MediSlot.Services
+@model PortalLocationsVm
+@{
+    ViewData["Title"] = "Practice locations";
+    const string cls = "w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container";
+    const string lbl = "font-label-sm text-label-sm text-on-surface-variant block mb-1";
+}
+
+<a asp-action="Profile" class="inline-flex items-center gap-1 font-label-md text-label-md text-primary mb-space-sm"><span class="material-symbols-outlined text-[18px]">arrow_back</span>My profile</a>
+<h1 class="font-headline-lg text-headline-lg mb-1">Practice locations &amp; weekly schedule</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">
+    Add every hospital or clinic where you see patients and set the days and hours for each one, for example the hospital from 10:00 AM to 2:00 PM and your own clinic from 5:00 PM to 9:00 PM.
+    When you save, patients can choose that place when booking and see only the days and times you set for it. Appointments that are already booked are never removed.
+</p>
+
+<div class="flex flex-col gap-space-md">
+    @foreach (var c in Model.Cards)
+    {
+        var l = c.Location;
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+            <div class="bg-gradient-to-r from-primary to-primary-container text-on-primary px-space-lg py-space-sm flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center"><span class="material-symbols-outlined">@(l.Hospital.IsClinic ? "clinical_notes" : "local_hospital")</span></span>
+                    <div><span class="block font-title-md">@l.Hospital.Name</span><span class="font-body-sm text-body-sm opacity-90">@l.Hospital.Address</span></div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 font-label-sm text-label-sm">@(l.Hospital.IsClinic ? "Private clinic" : "Hospital")@(c.UpcomingBooked > 0 ? $" - {c.UpcomingBooked} booked" : "")</span>
+            </div>
+            <form method="post" asp-action="SaveLocation" asp-route-id="@l.Id" class="p-space-lg flex flex-col gap-space-sm">
+                <div class="max-w-xs">
+                    <label class="@lbl">Minutes per visit here</label>
+                    <select name="slotMinutes" class="@cls">
+                        @foreach (var m in new[] { 15, 20, 30 }) { <option value="@m" selected="@(l.SlotMinutes == m)">@m minutes</option> }
+                    </select>
+                </div>
+                <partial name="_ScheduleGrid" model="c.Rows" />
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="submit" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary shadow-sm">Save schedule</button>
+                </div>
+            </form>
+            @if (Model.Cards.Count > 1)
+            {
+                <form method="post" asp-action="RemoveLocation" asp-route-id="@l.Id" onsubmit="return confirm('Remove @l.Hospital.Name from your locations? Patients will no longer be able to book you there.');" class="px-space-lg pb-space-lg">
+                    <button type="submit" class="px-4 py-2 rounded-lg border border-error text-error font-label-md text-label-md hover:bg-error-container">Remove this location</button>
+                </form>
+            }
+        </div>
+    }
+
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm border-2 border-dashed border-outline-variant p-space-lg">
+        <h2 class="font-headline-sm text-headline-sm flex items-center gap-2 mb-space-sm"><span class="material-symbols-outlined text-primary">add_location_alt</span>Add another location</h2>
+        <form method="post" asp-action="AddLocation" class="flex flex-col gap-space-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+                <div class="sm:col-span-2">
+                    <label class="@lbl">Hospital or clinic (Lahore)</label>
+                    <select name="hospitalId" id="new-loc-select" required class="@cls">
+                        <option value="-1">Select hospital / clinic</option>
+                        @foreach (var h in Model.Hospitals) { <option value="@h.Id">@h.Name - @h.Address</option> }
+                        <option value="0">My own clinic is not listed</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2" id="new-loc-own" hidden>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm p-3 rounded-lg bg-surface-container-low">
+                        <div><label class="@lbl">Clinic name</label><input name="newName" maxlength="80" data-text class="@cls" placeholder="e.g. Malik Family Clinic" /></div>
+                        <div><label class="@lbl">Area / address in Lahore</label><input name="newAddress" maxlength="120" data-text class="@cls" placeholder="e.g. Block C, Johar Town, Lahore" /></div>
+                        <label class="sm:col-span-2 flex items-center gap-2 font-body-sm text-body-sm"><input type="checkbox" name="newIsClinic" value="true" checked /> This is a private clinic (not a hospital)</label>
+                    </div>
+                </div>
+                <div class="max-w-xs">
+                    <label class="@lbl">Minutes per visit here</label>
+                    <select name="slotMinutes" class="@cls">
+                        @foreach (var m in new[] { 15, 20, 30 }) { <option value="@m" selected="@(m == Model.Doctor.SlotMinutes)">@m minutes</option> }
+                    </select>
+                </div>
+            </div>
+            <partial name="_ScheduleGrid" model="Model.NewCard.Rows" />
+            <div><button type="submit" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary shadow-sm">Add location</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var sel = document.getElementById('new-loc-select');
+            var own = document.getElementById('new-loc-own');
+            if (sel) sel.addEventListener('change', function () {
+                var other = sel.value === '0';
+                own.hidden = !other;
+                own.querySelectorAll('input[name=newName], input[name=newAddress]').forEach(function (i) { i.required = other; });
+            });
+        })();
+    </script>
+}

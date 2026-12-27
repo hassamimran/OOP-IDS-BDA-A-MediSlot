@@ -1,0 +1,63 @@
+@model AdminPaymentsVm
+@{ ViewData["Title"] = "Payments received"; }
+
+<h1 class="font-headline-lg text-headline-lg mb-1">Payments received</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">Patients approve each payment in their JazzCash, Easypaisa or bank app. The money stays "held" by MediSlot until the doctor completes the visit.</p>
+
+<div class="flex flex-wrap gap-2 mb-space-md">
+    @foreach (var (key, label) in new[] { ("held", $"Held ({Model.HeldCount})"), ("refunds", $"Refunds due ({Model.RefundCount})"), ("all", "All payments") })
+    {
+        <a asp-action="Payments" asp-route-tab="@key" class="px-4 py-2 rounded-full font-label-md text-label-md @(Model.Tab == key ? "bg-primary text-on-primary" : "bg-surface-container-lowest hover:bg-surface-container-high")">@label</a>
+    }
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg text-center text-on-surface-variant shadow-sm">Nothing here.</div>
+}
+else
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto">
+        <table class="w-full text-left font-body-md text-body-md">
+            <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+                <tr><th class="p-3">Booking</th><th class="p-3">Patient / Doctor</th><th class="p-3">Paid</th><th class="p-3">Split</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var a in Model.Items)
+            {
+                Model.Payments.TryGetValue(a.Id, out var pay);
+                <tr class="border-t border-surface-container-high align-top">
+                    <td class="p-3"><span class="block text-primary font-label-md">@a.Token</span><span class="text-on-surface-variant font-body-sm text-body-sm whitespace-nowrap">@Format.Day(a.Slot.StartTime), @Format.Time(a.Slot.StartTime)</span></td>
+                    <td class="p-3"><span class="block">@a.Patient.FullName</span><span class="text-on-surface-variant font-body-sm text-body-sm">@a.Doctor.FullName</span></td>
+                    <td class="p-3">
+                        <span class="block font-title-md text-label-md">@Format.Pkr(a.Fee)</span>
+                        @if (pay != null)
+                        {
+                            <span class="block text-on-surface-variant font-body-sm text-body-sm">Paid via @pay.Method (@pay.SenderAccount)</span>
+                            <span class="block text-on-surface-variant font-body-sm text-body-sm">Ref <strong>@pay.TransactionId</strong></span>
+                        }
+                    </td>
+                    <td class="p-3 whitespace-nowrap font-body-sm text-body-sm">
+                        MediSlot @Format.Pkr(a.CommissionAmount) (@a.CommissionPercent%)<br />Doctor @Format.Pkr(a.DoctorEarning)
+                    </td>
+                    <td class="p-3">@a.Status<span class="block text-on-surface-variant font-body-sm text-body-sm">@a.PaymentStatus</span></td>
+                    <td class="p-3">
+                        @if (a.PaymentStatus == PaymentStatus.RefundDue)
+                        {
+                            <form method="post" asp-action="Refund" asp-route-id="@a.Id" class="flex flex-col gap-1">
+                                <span class="font-label-sm text-label-sm text-on-surface-variant">Send @Format.Pkr(a.Fee) back to @(pay?.SenderAccount) via @(pay?.Method), then enter the reference:</span>
+                                <input name="reference" required minlength="6" maxlength="30" data-ref placeholder="Transfer reference" class="bg-surface-container-low rounded-lg py-1.5 px-2" />
+                                <button class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary">Mark refunded</button>
+                            </form>
+                        }
+                        else if (pay?.RefundReference != null)
+                        {
+                            <span class="font-body-sm text-body-sm text-on-surface-variant">Refund ref @pay.RefundReference</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

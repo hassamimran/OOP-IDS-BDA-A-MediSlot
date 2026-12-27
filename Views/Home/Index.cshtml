@@ -1,0 +1,205 @@
+@model HomeVm
+@{ ViewData["Title"] = "Book your doctor in seconds"; }
+
+<section class="relative overflow-hidden bg-gradient-to-b from-surface-container-low via-surface to-background">
+    <div class="absolute -top-32 right-1/4 w-96 h-96 rounded-full bg-primary-fixed/30 blur-3xl pointer-events-none"></div>
+    <div class="absolute inset-0 pointer-events-none opacity-60" style="background-image:radial-gradient(rgba(26,107,102,.18) 1.5px, transparent 1.5px);background-size:28px 28px;-webkit-mask-image:linear-gradient(to bottom, black 40%, transparent);mask-image:linear-gradient(to bottom, black 40%, transparent)"></div>
+    <span class="material-symbols-outlined absolute left-[6%] top-24 text-[64px] text-primary/10 rotate-12 select-none pointer-events-none">add</span>
+    <span class="material-symbols-outlined absolute left-[42%] top-10 text-[48px] text-primary/10 -rotate-12 select-none pointer-events-none">add</span>
+    <span class="material-symbols-outlined absolute left-[30%] bottom-10 text-[80px] text-primary/10 select-none pointer-events-none">ecg_heart</span>
+    <span class="material-symbols-outlined absolute right-[4%] bottom-6 text-[72px] text-primary/10 rotate-6 select-none pointer-events-none">vaccines</span>
+    <div class="absolute top-48 -left-20 w-80 h-80 rounded-full bg-secondary-container/40 blur-3xl pointer-events-none"></div>
+    <div class="max-w-[1280px] mx-auto px-margin pt-space-xl pb-space-xl relative grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
+        <div class="lg:col-span-7">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high font-label-sm text-label-sm text-secondary mb-space-md">
+                <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+                PMDC-verified doctors in Lahore
+            </div>
+            <h1 class="font-headline-xl-mobile md:font-headline-xl text-headline-xl-mobile md:text-headline-xl text-on-surface">
+                Book your doctor <span class="text-primary">in seconds.</span>
+            </h1>
+            <p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mt-space-sm mb-space-lg">
+                Pick a real time slot, pay securely and get your confirmation. No waiting-room hassle.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 mb-space-lg">
+                <a asp-controller="Doctors" asp-action="Index" class="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary transition-colors shadow-md">
+                    <span class="material-symbols-outlined text-[20px]">search</span>Find a doctor
+                </a>
+                <a href="#how" class="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-outline-variant font-title-md text-label-md hover:bg-surface-container-high transition-colors">How it works</a>
+            </div>
+            <div class="flex flex-wrap gap-x-6 gap-y-2 font-label-md text-label-md text-on-surface-variant">
+                @foreach (var (icon, text) in new[] { ("verified_user", "Verified doctors"), ("event_available", "Live availability"), ("smartphone", "Pay in your app"), ("chat", "WhatsApp reminders") })
+                {
+                    <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-secondary text-[20px]">@icon</span>@text</span>
+                }
+            </div>
+        </div>
+
+        @* decorative mock-up of the booking experience *@
+        <div class="hidden lg:block lg:col-span-5 relative h-[440px]" aria-hidden="true">
+            <div class="absolute inset-6 rounded-[2rem] bg-gradient-to-br from-primary to-primary-container opacity-90"></div>
+            <span class="material-symbols-outlined absolute right-4 top-2 text-[120px] text-white/20 select-none">medical_services</span>
+            <span class="material-symbols-outlined absolute left-2 bottom-8 text-[90px] text-white/20 select-none">favorite</span>
+
+            <div class="absolute left-1/2 -translate-x-1/2 top-12 w-[290px] rounded-2xl bg-surface-container-lowest shadow-xl p-5 flex flex-col gap-3">
+                @{ var star = Model.TopDoctors.FirstOrDefault(); }
+                <div class="flex items-center gap-3">
+                    <span class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center font-title-md">@(star == null ? "DR" : Format.Initials(star.FullName))</span>
+                    <div>
+                        <span class="block font-title-md text-label-md">@(star?.FullName ?? "Your doctor")</span>
+                        <span class="font-body-sm text-body-sm text-on-surface-variant">@(star?.Specialty.Name ?? "Specialist")</span>
+                    </div>
+                </div>
+                @if (star != null) { <div class="flex items-center gap-1"><partial name="_Stars" model="star.Rating" /><span class="font-label-sm text-label-sm text-on-surface-variant">@star.Rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</span></div> }
+                <div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-primary text-[18px]">pin_drop</span>@(star?.Hospital.Name ?? "Hospital in Lahore")</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <span class="text-center py-1.5 rounded-lg bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">05:00 PM</span>
+                    <span class="text-center py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm">05:20 PM</span>
+                    <span class="text-center py-1.5 rounded-lg bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">05:40 PM</span>
+                </div>
+                <span class="text-center py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md">Confirm appointment</span>
+            </div>
+
+            <div class="absolute left-0 top-24 flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest shadow-lg font-label-md text-label-md"><span class="material-symbols-outlined text-secondary">verified</span>PMDC verified</div>
+            <div class="absolute right-0 top-56 flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest shadow-lg font-label-md text-label-md"><span class="material-symbols-outlined text-secondary">check_circle</span>Payment approved</div>
+            <div class="absolute left-4 bottom-10 flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest shadow-lg font-label-md text-label-md"><span class="material-symbols-outlined text-secondary">chat</span>Reminder on WhatsApp</div>
+        </div>
+    </div>
+</section>
+
+<section class="max-w-[1280px] mx-auto px-margin -mt-6 relative">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm bg-surface-container-lowest rounded-2xl shadow-md p-space-md">
+        @foreach (var (icon, num, label) in new[] {
+            ("stethoscope", Model.DoctorCount.ToString(), "Verified doctors"),
+            ("local_hospital", Model.HospitalCount.ToString(), "Hospitals & clinics in Lahore"),
+            ("category", Model.Specialties.Count.ToString(), "Specialties"),
+            ("star", Model.ReviewCount.ToString(), "Patient reviews") })
+        {
+            <div class="flex items-center gap-3 p-2">
+                <span class="w-12 h-12 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[26px]">@icon</span></span>
+                <div><span class="block font-headline-sm text-headline-sm leading-tight">@num</span><span class="font-label-sm text-label-sm text-on-surface-variant">@label</span></div>
+            </div>
+        }
+    </div>
+</section>
+
+<section id="specialties" class="max-w-[1280px] mx-auto px-margin py-space-xl">
+    <h2 class="font-headline-md text-headline-md mb-space-md">Explore by specialty</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-space-md">
+        @foreach (var s in Model.Specialties)
+        {
+            <a asp-controller="Doctors" asp-action="Index" asp-route-specialtyId="@s.Id"
+               class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-2 text-center group">
+                <span class="w-14 h-14 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+                    <span class="material-symbols-outlined text-[30px]">@s.Icon</span>
+                </span>
+                <span class="font-title-md text-label-md">@s.Name</span>
+                <span class="font-body-sm text-body-sm text-on-surface-variant">@s.Doctors.Count(d => d.Status == VerificationStatus.Verified) doctors</span>
+            </a>
+        }
+    </div>
+</section>
+
+@if (Model.TopDoctors.Any())
+{
+    <section class="max-w-[1280px] mx-auto px-margin pb-space-xl">
+        <div class="flex items-end justify-between mb-space-md">
+            <h2 class="font-headline-md text-headline-md">Top-rated doctors</h2>
+            <a asp-controller="Doctors" asp-action="Index" class="font-label-md text-label-md text-primary hover:underline">See all doctors</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+            @foreach (var d in Model.TopDoctors)
+            {
+                <a asp-controller="Doctors" asp-action="Details" asp-route-id="@d.Id" class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm hover:shadow-md transition-all flex flex-col gap-2">
+                    <div class="flex items-center gap-3">
+                        <span class="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-title-md">@Format.Initials(d.FullName)</span>
+                        <div><span class="block font-title-md text-label-md">@d.FullName</span><span class="font-body-sm text-body-sm text-on-surface-variant">@d.Specialty.Name</span></div>
+                    </div>
+                    <div class="flex items-center gap-1"><partial name="_Stars" model="d.Rating" /><span class="font-label-sm text-label-sm text-on-surface-variant">@d.Rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) (@d.ReviewCount)</span></div>
+                    <span class="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[18px] text-primary">pin_drop</span>@d.Hospital.Name</span>
+                    <div class="flex items-center justify-between border-t border-surface-container-high pt-2 mt-1">
+                        <span class="font-title-md text-primary">@Format.Pkr(d.Fee)</span>
+                        <span class="font-label-md text-label-md text-primary flex items-center gap-1">Book<span class="material-symbols-outlined text-[18px]">arrow_forward</span></span>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Hospitals.Any())
+{
+    <section class="bg-surface-container-low py-space-xl">
+        <div class="max-w-[1280px] mx-auto px-margin">
+            <h2 class="font-headline-md text-headline-md mb-1">Hospitals &amp; clinics in Lahore</h2>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-space-md">Choose a doctor at the hospital or clinic closest to you.</p>
+            <div class="flex flex-wrap gap-3">
+                @foreach (var (h, count) in Model.Hospitals)
+                {
+                    <a asp-controller="Doctors" asp-action="Index" asp-route-hospitalId="@h.Id" class="flex items-center gap-3 pl-3 pr-4 py-2 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all">
+                        <span class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center"><span class="material-symbols-outlined">@(h.IsClinic ? "clinical_notes" : "local_hospital")</span></span>
+                        <span><span class="block font-title-md text-label-md">@h.Name</span><span class="font-label-sm text-label-sm text-on-surface-variant">@h.Address.Replace(", Lahore", "") - @count doctor@(count == 1 ? "" : "s")</span></span>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section id="how" class="py-space-xl">
+    <div class="max-w-[1280px] mx-auto px-margin">
+        <h2 class="font-headline-md text-headline-md mb-space-md">How MediSlot works</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+            @foreach (var (n, icon, title, text) in new[] {
+                ("01", "manage_search", "Search & compare", "Filter by specialty and hospital. Search by doctor name or even your illness."),
+                ("02", "event_available", "Pick a time slot", "See live availability for the next 7 days and choose the slot that suits you."),
+                ("03", "payments", "Pay & get confirmed", "Approve the payment in your JazzCash, Easypaisa or bank app and your appointment is confirmed. If your doctor cancels, pick a new time the same day with no extra payment.") })
+            {
+                <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm relative overflow-hidden">
+                    <span class="absolute top-3 right-4 font-headline-xl text-headline-xl text-surface-container-high">@n</span>
+                    <span class="w-12 h-12 rounded-lg bg-primary-container text-on-primary flex items-center justify-center mb-space-sm"><span class="material-symbols-outlined">@icon</span></span>
+                    <h3 class="font-headline-sm text-headline-sm mb-1">@title</h3>
+                    <p class="font-body-md text-body-md text-on-surface-variant">@text</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@if (Model.Reviews.Any())
+{
+    <section class="bg-surface-container-low py-space-xl">
+        <div class="max-w-[1280px] mx-auto px-margin">
+            <h2 class="font-headline-md text-headline-md mb-space-md">What patients say</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+                @foreach (var r in Model.Reviews)
+                {
+                    var parts = r.Patient.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var shown = parts.Length > 1 ? parts[0] + " " + parts[^1][0] + "." : parts[0];
+                    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-2">
+                        <span class="material-symbols-outlined text-primary-fixed-dim text-[36px]">format_quote</span>
+                        <partial name="_Stars" model="(double)r.Rating" />
+                        <p class="font-body-md text-body-md text-on-surface">@r.Comment</p>
+                        <span class="font-label-md text-label-md text-on-surface-variant mt-auto">@shown on @r.Doctor.FullName</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <section class="max-w-[1280px] mx-auto px-margin py-space-xl">
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary p-space-xl flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+            <span class="material-symbols-outlined absolute -right-6 -top-6 text-[180px] opacity-10 select-none">stethoscope</span>
+            <div class="relative">
+                <h2 class="font-headline-md text-headline-md">Are you a doctor in Lahore?</h2>
+                <p class="font-body-md text-body-md opacity-90 mt-1 max-w-xl">Join MediSlot, get verified through PMDC and let patients book you online.</p>
+            </div>
+            <a asp-controller="Account" asp-action="Register" asp-route-type="Doctor" class="relative inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white text-primary font-title-md text-label-md hover:bg-surface-container-low self-start md:self-auto">
+                <span class="material-symbols-outlined text-[20px]">how_to_reg</span>Join as a doctor
+            </a>
+        </div>
+    </section>
+}

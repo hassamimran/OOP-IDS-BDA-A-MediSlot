@@ -1,0 +1,28 @@
+
+# Build files
+bin/
+obj/
+.vs/
+
+# Old Git backup
+.git_backup/
+
+# Database files
+*.db
+*.sqlite
+*.db-shm
+*.db-wal
+
+# Private documents and encryption keys
+App_Data/
+
+# Environment and credentials
+.env
+.env.*
+
+# User-specific settings
+*.user
+*.suo
+
+# Logs
+*.log

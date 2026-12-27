@@ -1,0 +1,164 @@
+@model DashboardVm
+@{ ViewData["Title"] = "My Appointments"; }
+
+<div class="max-w-[1280px] mx-auto px-margin py-space-lg">
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary-container text-on-primary p-space-lg mb-space-lg flex flex-wrap items-center justify-between gap-space-md shadow-md">
+        <span class="absolute -right-8 -top-12 w-56 h-56 rounded-full bg-white/10"></span>
+        <span class="absolute right-40 -bottom-16 w-36 h-36 rounded-full bg-white/10"></span>
+        <span class="material-symbols-outlined absolute right-6 bottom-2 text-[110px] opacity-20 select-none">health_and_safety</span>
+        <div class="relative">
+            <h1 class="font-headline-lg text-headline-lg">Welcome back, @Model.Patient.FullName.Split(' ')[0]</h1>
+            <p class="font-body-md text-body-md opacity-90">
+                @if (Model.Upcoming.Any()) { var next = Model.Upcoming.First(); <text>Your next visit: @next.Doctor.FullName, @Format.Full(next.Slot.StartTime)</text> }
+                else { <text>You have no upcoming visits. Manage your appointments and payments in one place.</text> }
+            </p>
+        </div>
+        <a asp-controller="Doctors" asp-action="Index" class="relative px-5 py-3 rounded-lg bg-white text-primary font-title-md text-label-md hover:bg-surface-container-low shadow-sm flex items-center gap-2">
+            <span class="material-symbols-outlined">add</span>Book new appointment
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md mb-space-lg">
+        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex items-center gap-space-md">
+            <span class="w-12 h-12 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center"><span class="material-symbols-outlined">event_upcoming</span></span>
+            <div><span class="block font-label-sm text-label-sm text-outline">Upcoming</span><span class="font-headline-md text-headline-md">@Model.Upcoming.Count</span></div>
+        </div>
+        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex items-center gap-space-md">
+            <span class="w-12 h-12 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center"><span class="material-symbols-outlined">task_alt</span></span>
+            <div><span class="block font-label-sm text-label-sm text-outline">Completed visits</span><span class="font-headline-md text-headline-md">@Model.CompletedCount</span></div>
+        </div>
+        <div class="bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl p-space-lg shadow-sm flex items-center justify-between">
+            <div><span class="block font-label-sm text-label-sm opacity-80">Awaiting payment</span><span class="font-headline-md text-headline-md">@Model.Unpaid.Count</span></div>
+            <span class="material-symbols-outlined text-[36px] opacity-80">payments</span>
+        </div>
+    </div>
+
+    @if (Model.Reschedule.Any())
+    {
+        <h2 class="font-headline-md text-headline-md mb-space-sm">Your doctor cancelled - reschedule or get a refund</h2>
+        <div class="flex flex-col gap-space-md mb-space-lg">
+            @foreach (var a in Model.Reschedule)
+            {
+                <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md relative overflow-hidden">
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-error"></div>
+                    <div>
+                        <span class="block font-title-md">@a.Doctor.FullName - @a.Doctor.Specialty.Name</span>
+                        <span class="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant mt-1 line-through"><span class="material-symbols-outlined text-[18px]">event</span>@Format.Full(a.Slot.StartTime)</span>
+                        <span class="block font-label-sm text-label-sm text-error mt-1">Reason: @a.CancelReason</span>
+                        <span class="block font-label-sm text-label-sm text-on-surface-variant">Pick a new time the same day (no extra payment) or get a refund.</span>
+                    </div>
+                    <a asp-action="Reschedule" asp-route-id="@a.Id" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary text-center">Choose an option</a>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.Unpaid.Any())
+    {
+        <h2 class="font-headline-md text-headline-md mb-space-sm">Complete your payment</h2>
+        <div class="flex flex-col gap-space-md mb-space-lg">
+            @foreach (var a in Model.Unpaid)
+            {
+                <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md relative overflow-hidden">
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-tertiary-container"></div>
+                    <div>
+                        <span class="block font-title-md">@a.Doctor.FullName - @a.Doctor.Specialty.Name</span>
+                        <span class="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant mt-1"><span class="material-symbols-outlined text-[18px]">event</span>@Format.Full(a.Slot.StartTime)</span>
+                        <span class="block font-label-sm text-label-sm text-error mt-1">Slot held until @a.ReservedUntil?.ToString("h:mm tt")</span>
+                    </div>
+                    <div class="flex items-center gap-space-md">
+                        <span class="font-title-md">@Format.Pkr(a.Fee)</span>
+                        <a asp-action="Payment" asp-route-id="@a.Id" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary">Pay now</a>
+                        <form method="post" asp-action="Cancel" asp-route-id="@a.Id" onsubmit="return confirm('Cancel this booking?');">
+                            <button type="submit" class="px-4 py-2 rounded-lg border border-error text-error font-label-md text-label-md hover:bg-error-container">Cancel</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <h2 class="font-headline-md text-headline-md mb-space-sm">Upcoming appointments</h2>
+    @if (!Model.Upcoming.Any())
+    {
+        <div class="bg-surface-container-lowest rounded-xl p-space-lg text-center shadow-sm mb-space-lg">
+            <p class="text-on-surface-variant">You have no upcoming appointments.</p>
+            <a asp-controller="Doctors" asp-action="Index" class="inline-block mt-2 text-primary font-label-md text-label-md underline">Find a doctor</a>
+        </div>
+    }
+    <div class="flex flex-col gap-space-md mb-space-lg">
+        @foreach (var a in Model.Upcoming)
+        {
+            <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md relative overflow-hidden">
+                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-secondary"></div>
+                <div class="flex items-center gap-space-md">
+                    <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm">@Format.Initials(a.Doctor.FullName)</div>
+                    <div>
+                        <span class="block font-title-md">@a.Doctor.FullName</span>
+                        <span class="block font-body-sm text-body-sm text-primary">@a.Doctor.Specialty.Name - @a.Slot.Location.Hospital.Name, @a.Slot.Location.Hospital.City</span>
+                        <span class="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant mt-1"><span class="material-symbols-outlined text-[18px]">event</span>@Format.Full(a.Slot.StartTime)</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-space-md">
+                    <div class="text-right">
+                        <span class="block font-title-md">@Format.Pkr(a.Fee)</span>
+                        <span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">Paid - confirmed</span>
+                        <span class="block font-label-sm text-label-sm text-outline mt-1">@a.Token</span>
+                        @if (a.RescheduledFrom != null) { <span class="block font-label-sm text-label-sm text-on-surface-variant">Rescheduled from @Format.Full(a.RescheduledFrom.Value)</span> }
+                    </div>
+
+                </div>
+            </div>
+        }
+    </div>
+
+    <h2 class="font-headline-md text-headline-md mb-space-sm">Past &amp; cancelled</h2>
+    @if (!Model.Past.Any())
+    {
+        <p class="text-on-surface-variant">Nothing here yet.</p>
+    }
+    else
+    {
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto">
+            <table class="w-full text-left font-body-md text-body-md">
+                <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+                    <tr><th class="p-3">Doctor</th><th class="p-3">Date</th><th class="p-3">Fee</th><th class="p-3">Status</th><th class="p-3"></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var a in Model.Past)
+                {
+                    var badge = a.Status == AppointmentStatus.Completed ? "bg-secondary-container text-on-secondary-container"
+                              : a.Status == AppointmentStatus.Cancelled ? "bg-error-container text-on-error-container"
+                              : "bg-surface-container-high text-on-surface-variant";
+                    <tr class="border-t border-surface-container-high">
+                        <td class="p-3"><span class="block font-title-md text-label-md">@a.Doctor.FullName</span><span class="text-on-surface-variant font-body-sm text-body-sm">@a.Doctor.Specialty.Name</span></td>
+                        <td class="p-3">@Format.Full(a.Slot.StartTime)</td>
+                        <td class="p-3">@Format.Pkr(a.Fee)</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full font-label-sm text-label-sm @badge">@(a.Status == AppointmentStatus.Confirmed ? "Visit time passed" : a.Status.ToString())</span>
+                            @if (a.CancelledBy == "Doctor") { <span class="block font-label-sm text-label-sm text-error mt-1">Cancelled by the doctor: @a.CancelReason</span> }
+                            @if (a.PaymentStatus == PaymentStatus.RefundDue) { <span class="block font-label-sm text-label-sm text-on-surface-variant mt-1">Refund of @Format.Pkr(a.Fee) pending</span> }
+                            else if (a.PaymentStatus == PaymentStatus.Refunded) { <span class="block font-label-sm text-label-sm text-on-surface-variant mt-1">Refunded</span> }
+                        </td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                            @if (a.Status == AppointmentStatus.Completed)
+                            {
+                                Model.Reviews.TryGetValue(a.Id, out var rv);
+                                if (rv != null)
+                                {
+                                    <partial name="_Stars" model="(double)rv.Rating" />
+                                    <a asp-controller="Reviews" asp-action="Edit" asp-route-id="@a.Id" class="block text-primary font-label-md text-label-md hover:underline">Edit review</a>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Reviews" asp-action="Edit" asp-route-id="@a.Id" class="inline-block px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary mb-1">Rate this visit</a>
+                                }
+                            }
+                            <a asp-controller="Doctors" asp-action="Details" asp-route-id="@a.DoctorId" class="block text-primary font-label-md text-label-md hover:underline">Book again</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

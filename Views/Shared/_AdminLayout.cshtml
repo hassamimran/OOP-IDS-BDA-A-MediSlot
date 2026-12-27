@@ -1,0 +1,24 @@
+@{
+    Layout = "_Layout";
+    var current = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<div class="max-w-[1280px] mx-auto px-margin pt-space-md">
+    <partial name="_Banner" model='("Admin Panel", DateTime.Now.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) + " - " + (User.Identity?.Name ?? ""), "admin_panel_settings")' />
+</div>
+<div class="max-w-[1280px] mx-auto px-margin py-space-lg grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+    <aside class="lg:col-span-3">
+        <nav class="bg-inverse-surface rounded-xl shadow-sm p-space-sm flex lg:flex-col gap-1 overflow-x-auto lg:sticky lg:top-28">
+            @foreach (var (act, icon, label) in new[] { ("Dashboard", "dashboard", "Dashboard"), ("Doctors", "verified_user", "Doctor verification"), ("Users", "group", "Users"), ("Payments", "account_balance", "Payments received"), ("Payouts", "payments", "Doctor payouts"), ("Settings", "settings", "Settings") })
+            {
+                <a asp-controller="Admin" asp-action="@act"
+                   class="flex items-center gap-2 px-4 py-3 rounded-lg font-label-md text-label-md whitespace-nowrap transition-colors @((current == act || (act == "Doctors" && current == "Review")) ? "bg-primary-container text-on-primary" : "text-inverse-on-surface hover:bg-white/10")">
+                    <span class="material-symbols-outlined text-[20px]">@icon</span>@Html.Raw(label)
+                </a>
+            }
+        </nav>
+    </aside>
+    <section class="lg:col-span-9 min-w-0">@RenderBody()</section>
+</div>
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

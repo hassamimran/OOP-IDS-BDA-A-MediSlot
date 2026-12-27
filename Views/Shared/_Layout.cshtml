@@ -1,0 +1,120 @@
+@{
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var isDoctor = User.IsInRole("Doctor");
+    var isAdmin = User.IsInRole("Admin");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? "MediSlot") - MediSlot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="~/js/tailwind-config.js"></script>
+    <script src="~/js/validation.js" defer></script>
+    <style>
+        .material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400}
+        /* soft medical background: colour glows, a dot grid and sparse plus signs */
+        body{
+            background-image:
+                radial-gradient(900px 420px at 105% -5%, rgba(45,157,150,.13), transparent 60%),
+                radial-gradient(700px 380px at -8% 38%, rgba(90,160,230,.10), transparent 60%),
+                url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><path d='M90 80v20M80 90h20' stroke='%231a6b66' stroke-opacity='.10' stroke-width='3' stroke-linecap='round'/></svg>"),
+                radial-gradient(rgba(26,107,102,.12) 1.2px, transparent 1.2px);
+            background-size:auto, auto, 180px 180px, 26px 26px;
+            background-attachment:fixed, fixed, scroll, scroll;
+        }
+    </style>
+</head>
+<body class="bg-background font-body-md text-on-surface antialiased">
+
+<header class="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="h-20 max-w-[1280px] mx-auto px-margin flex items-center justify-between gap-space-md">
+        <div class="flex items-center gap-space-lg">
+            <a asp-controller="Home" asp-action="Index" class="flex items-center gap-space-sm">
+                <span class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]" style="font-variation-settings:'FILL' 1;">medical_services</span>
+                </span>
+                <span class="font-headline-sm text-headline-sm text-primary tracking-tight">MediSlot</span>
+            </a>
+            <nav class="hidden md:flex items-center gap-space-md font-label-md text-label-md text-on-surface-variant">
+                <a asp-controller="Doctors" asp-action="Index" class="hover:text-primary transition-colors py-1">Find Doctors</a>
+                <a href="/#specialties" class="hover:text-primary transition-colors py-1">Specialties</a>
+                <a href="/#how" class="hover:text-primary transition-colors py-1">How It Works</a>
+                @if (!isAuth)
+                {
+                    <a asp-controller="Account" asp-action="Register" asp-route-type="Doctor" class="hover:text-primary transition-colors py-1">For Doctors</a>
+                }
+            </nav>
+        </div>
+        <div class="flex items-center gap-space-sm">
+            <a asp-controller="Doctors" asp-action="Index" class="md:hidden p-2 rounded-full hover:bg-surface-container-high" aria-label="Find doctors">
+                <span class="material-symbols-outlined">search</span>
+            </a>
+            @if (isAuth)
+            {
+                @if (isDoctor)
+                {
+                    <a asp-controller="DoctorPortal" asp-action="Dashboard" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary-container text-on-secondary-container font-label-md text-label-md hover:opacity-90">
+                        <span class="material-symbols-outlined text-[18px]">stethoscope</span>Doctor Portal
+                    </a>
+                }
+                else if (isAdmin)
+                {
+                    <a asp-controller="Admin" asp-action="Dashboard" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary-container text-on-secondary-container font-label-md text-label-md hover:opacity-90">
+                        <span class="material-symbols-outlined text-[18px]">admin_panel_settings</span>Admin Panel
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Appointments" asp-action="Index" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary-container text-on-secondary-container font-label-md text-label-md hover:opacity-90">
+                        <span class="material-symbols-outlined text-[18px]">event_available</span>My Appointments
+                    </a>
+                }
+                <span class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm" title="@(User.Identity?.Name)">@Format.Initials(User.Identity?.Name ?? "?")</span>
+                <form method="post" asp-controller="Account" asp-action="Logout">
+                    <button type="submit" class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-high" title="Logout"><span class="material-symbols-outlined">logout</span></button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="px-3 py-2 rounded-lg font-label-md text-label-md text-primary hover:bg-surface-container-high">Login</a>
+                <a asp-controller="Account" asp-action="Register" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary shadow-sm">Sign Up</a>
+            }
+        </div>
+    </div>
+</header>
+
+<main class="w-full pt-20 min-h-screen">
+    @if (TempData["Success"] is string okMsg)
+    {
+        <div class="max-w-[1280px] mx-auto px-margin pt-space-md">
+            <div class="rounded-lg bg-secondary-container text-on-secondary-container px-4 py-3 font-label-md text-label-md flex items-center gap-2">
+                <span class="material-symbols-outlined">check_circle</span>@okMsg
+            </div>
+        </div>
+    }
+    @if (TempData["Error"] is string errMsg)
+    {
+        <div class="max-w-[1280px] mx-auto px-margin pt-space-md">
+            <div class="rounded-lg bg-error-container text-on-error-container px-4 py-3 font-label-md text-label-md flex items-center gap-2">
+                <span class="material-symbols-outlined">error</span>@errMsg
+            </div>
+        </div>
+    }
+    @RenderBody()
+</main>
+
+<footer class="bg-inverse-surface text-inverse-on-surface mt-space-xl">
+    <div class="max-w-[1280px] mx-auto px-margin py-space-lg flex flex-col sm:flex-row justify-between gap-space-sm font-body-sm text-body-sm">
+        <span class="font-title-md text-primary-fixed">MediSlot</span>
+        <span>Emergency? Call 1122</span>
+        <span>&copy; @DateTime.Now.Year MediSlot</span>
+    </div>
+</footer>
+
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

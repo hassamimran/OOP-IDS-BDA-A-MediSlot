@@ -1,0 +1,32 @@
+@model LoginVm
+@{ ViewData["Title"] = "Login"; }
+
+<div class="max-w-[1000px] mx-auto px-margin py-space-xl">
+    <div class="bg-surface-container-lowest rounded-xl shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <partial name="_AuthPanel" />
+        <div class="lg:col-span-7 p-space-xl">
+            <h1 class="font-headline-lg text-headline-lg">Welcome back</h1>
+            <p class="font-body-md text-body-md text-on-surface-variant mb-space-md">Log in to manage your appointments. Patients receive a 6-digit verification code.</p>
+
+            <form method="post" asp-action="Login" class="flex flex-col gap-space-sm">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="rounded-lg bg-error-container text-on-error-container px-4 py-3 font-label-md text-label-md"></div>
+                <div>
+                    <label asp-for="Email" class="font-label-sm text-label-sm text-on-surface-variant block mb-1"></label>
+                    <input asp-for="Email" type="email" maxlength="254" autocomplete="username" required data-email class="w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container" />
+                    <span asp-validation-for="Email" class="text-error font-label-sm text-label-sm"></span>
+                </div>
+                <div>
+                    <label asp-for="Password" class="font-label-sm text-label-sm text-on-surface-variant block mb-1"></label>
+                    <input asp-for="Password" autocomplete="current-password" required class="w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container" />
+                    <span asp-validation-for="Password" class="text-error font-label-sm text-label-sm"></span>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary shadow-sm mt-2">Login</button>
+            </form>
+
+            <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-md">
+                New to MediSlot? <a asp-action="Register" class="text-primary font-semibold hover:underline">Create an account</a>
+            </p>
+        </div>
+    </div>
+</div>

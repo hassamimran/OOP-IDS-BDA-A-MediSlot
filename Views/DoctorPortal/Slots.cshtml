@@ -1,0 +1,58 @@
+@model PortalSlotsVm
+@{
+    ViewData["Title"] = "My Slots";
+    var today = DateTime.Today;
+    var input = "w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container";
+    var key = Format.DateKey(Model.SelectedDate);
+}
+
+<h1 class="font-headline-lg text-headline-lg mb-1">My Slots</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">Your bookable times for the next 7 days. Free slots can be removed (for a one-off break); booked slots are locked.</p>
+
+<div class="rounded-xl bg-secondary-container text-on-secondary-container p-space-md mb-space-md flex flex-wrap items-center justify-between gap-2">
+    <span class="font-body-md text-body-md flex items-center gap-2"><span class="material-symbols-outlined">info</span>These slots are built from your weekly schedule for each location. To change days or hours, edit your schedule.</span>
+    <a asp-action="Locations" class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary">Edit locations &amp; timings</a>
+</div>
+
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+    <div class="grid grid-cols-4 sm:grid-cols-7 gap-2 mb-space-md">
+        @foreach (var day in Model.Days)
+        {
+            var active = day.Date == Model.SelectedDate;
+            <a asp-action="Slots" asp-route-date="@Format.DateKey(day.Date)"
+               class="rounded-lg p-2 text-center transition-colors @(active ? "bg-primary text-on-primary" : "bg-surface-container-low hover:bg-surface-container-high")">
+                <span class="block font-label-sm text-label-sm">@day.Date.ToString("ddd")</span>
+                <span class="block font-title-md">@day.Date.ToString("MMM d")</span>
+                <span class="block font-label-sm text-label-sm opacity-80">@day.FreeSlots free</span>
+            </a>
+        }
+    </div>
+
+    @if (!Model.Slots.Any())
+    {
+        <p class="text-on-surface-variant">No slots on this date. It is outside your weekly schedule.</p>
+    }
+    <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+        @foreach (var s in Model.Slots)
+        {
+            if (s.IsBooked)
+            {
+                <div class="rounded-lg bg-primary text-on-primary py-2.5 text-center">
+                    <span class="block font-title-md text-label-md">@Format.Time(s.StartTime)</span>
+                    <span class="block font-label-sm text-label-sm opacity-80">Booked</span>
+                    <span class="block font-label-sm text-label-sm opacity-70 truncate px-1">@s.Location.Hospital.Name</span>
+                </div>
+            }
+            else
+            {
+                <form method="post" asp-action="DeleteSlot" asp-route-id="@s.Id" asp-route-date="@key" onsubmit="return confirm('Remove this slot?');">
+                    <button type="submit" class="w-full rounded-lg border border-outline-variant py-2.5 text-center hover:bg-error-container hover:border-error transition-colors">
+                        <span class="block font-title-md text-label-md">@Format.Time(s.StartTime)</span>
+                        <span class="block font-label-sm text-label-sm text-outline">Free - remove</span>
+                        <span class="block font-label-sm text-label-sm text-outline truncate px-1">@s.Location.Hospital.Name</span>
+                    </button>
+                </form>
+            }
+        }
+    </div>
+</div>

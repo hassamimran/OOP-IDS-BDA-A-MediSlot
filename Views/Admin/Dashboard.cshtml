@@ -1,0 +1,84 @@
+@model AdminDashboardVm
+@{ ViewData["Title"] = "Admin Dashboard"; }
+
+<h1 class="font-headline-lg text-headline-lg mb-space-md">Admin Dashboard</h1>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm mb-space-md">
+    @foreach (var i in Model.Integrations)
+    {
+        <div class="rounded-xl p-space-md flex items-start gap-3 @(i.Live ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container-lowest border border-outline-variant")">
+            <span class="material-symbols-outlined @(i.Live ? "" : "text-error")">@(i.Live ? "check_circle" : "warning")</span>
+            <div><span class="block font-title-md text-label-md">@i.Name</span><span class="font-body-sm text-body-sm @(i.Live ? "" : "text-on-surface-variant")">@(i.Live ? i.LiveText : i.SetupText)</span></div>
+        </div>
+    }
+</div>
+
+@if (Model.PendingDoctors > 0 || Model.RefundsDue > 0 || Model.PayoutsDue > 0)
+{
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-space-sm mb-space-md">
+        @if (Model.PendingDoctors > 0)
+        {
+            <a asp-action="Doctors" class="rounded-xl bg-tertiary-fixed text-on-tertiary-fixed p-space-md flex items-center gap-3 hover:opacity-90">
+                <span class="material-symbols-outlined">pending_actions</span>
+                <span class="font-label-md text-label-md"><strong>@Model.PendingDoctors</strong> doctor application(s) waiting for verification</span>
+            </a>
+        }
+        @if (Model.PayoutsDue > 0)
+        {
+            <a asp-action="Payouts" class="rounded-xl bg-secondary-container text-on-secondary-container p-space-md flex items-center gap-3 hover:opacity-90">
+                <span class="material-symbols-outlined">payments</span>
+                <span class="font-label-md text-label-md"><strong>@Format.Pkr(Model.PayoutsDue)</strong> to pay to doctors</span>
+            </a>
+        }
+        @if (Model.RefundsDue > 0)
+        {
+            <a asp-action="Payments" asp-route-tab="refunds" class="rounded-xl bg-error-container text-on-error-container p-space-md flex items-center gap-3 hover:opacity-90">
+                <span class="material-symbols-outlined">undo</span>
+                <span class="font-label-md text-label-md"><strong>@Format.Pkr(Model.RefundsDue)</strong> in refunds to send</span>
+            </a>
+        }
+    </div>
+}
+
+<div class="grid grid-cols-2 xl:grid-cols-3 gap-space-md mb-space-lg">
+    @foreach (var (icon, label, value) in new[] {
+        ("group", "Patients", Model.Patients.ToString()),
+        ("stethoscope", "Verified doctors", Model.Doctors.ToString()),
+        ("event_note", "Paid appointments", Model.Appointments.ToString()),
+        ("lock_clock", "Held (visits pending)", Format.Pkr(Model.FundsHeld)),
+        ("paid", "Commission earned", Format.Pkr(Model.CommissionEarned)),
+        ("account_balance", "Owed to doctors", Format.Pkr(Model.PayoutsDue)) })
+    {
+        <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+            <span class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center mb-2"><span class="material-symbols-outlined">@icon</span></span>
+            <span class="block font-label-sm text-label-sm text-outline">@label</span>
+            <span class="font-headline-sm text-headline-sm">@value</span>
+        </div>
+    }
+</div>
+
+<div class="mb-space-lg"><partial name="_BarChart" model='("Paid bookings, last 7 days", "per day", Model.Last7)' /></div>
+
+<h2 class="font-headline-md text-headline-md mb-space-sm">Recent bookings</h2>
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto">
+    <table class="w-full text-left font-body-md text-body-md">
+        <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+            <tr><th class="p-3">ID</th><th class="p-3">Patient</th><th class="p-3">Doctor</th><th class="p-3">Visit</th><th class="p-3">Fee</th><th class="p-3">Commission</th><th class="p-3">Status</th><th class="p-3">Payment</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model.Recent)
+        {
+            <tr class="border-t border-surface-container-high">
+                <td class="p-3 text-primary font-label-md">@a.Token</td>
+                <td class="p-3">@a.Patient.FullName</td>
+                <td class="p-3">@a.Doctor.FullName</td>
+                <td class="p-3 whitespace-nowrap">@Format.Day(a.Slot.StartTime), @Format.Time(a.Slot.StartTime)</td>
+                <td class="p-3">@Format.Pkr(a.Fee)</td>
+                <td class="p-3">@Format.Pkr(a.CommissionAmount) <span class="text-outline font-label-sm text-label-sm">(@a.CommissionPercent%)</span></td>
+                <td class="p-3">@a.Status</td>
+                <td class="p-3">@a.PaymentStatus</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

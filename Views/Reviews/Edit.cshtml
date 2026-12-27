@@ -1,0 +1,45 @@
+@model ReviewFormVm
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit your review" : "Rate your visit";
+    var a = Model.Appointment;
+}
+<style>
+    .star-input { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
+    .star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .star-input label { cursor: pointer; color: #d0d5dd; line-height: 1; }
+    .star-input label .material-symbols-outlined { font-size: 44px; font-variation-settings: 'FILL' 1; }
+    .star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color: #f5a623; }
+    .star-input input:focus-visible + label { outline: 2px solid #1a6b66; border-radius: 6px; }
+</style>
+
+<div class="max-w-xl mx-auto px-margin py-space-lg">
+    <a asp-controller="Appointments" asp-action="Index" class="inline-flex items-center gap-1 font-label-md text-label-md text-primary mb-space-sm"><span class="material-symbols-outlined text-[18px]">arrow_back</span>My appointments</a>
+    <form method="post" asp-action="Edit" asp-route-id="@a.Id" class="bg-surface-container-lowest rounded-xl shadow-md p-space-xl flex flex-col gap-space-md">
+        <div>
+            <h1 class="font-headline-lg text-headline-lg">@(Model.IsEdit ? "Edit your review" : "How was your visit?")</h1>
+            <p class="font-body-md text-body-md text-on-surface-variant">@a.Doctor.FullName - @a.Doctor.Specialty.Name, @Format.Full(a.Slot.StartTime)</p>
+        </div>
+
+        <div>
+            <span class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Your rating</span>
+            <div class="star-input">
+                @for (var i = 5; i >= 1; i--)
+                {
+                    <input type="radio" id="star@(i)" name="rating" value="@i" required checked="@(Model.Rating == i)" />
+                    <label for="star@(i)" title="@i star@(i == 1 ? "" : "s")"><span class="material-symbols-outlined">star</span></label>
+                }
+            </div>
+            <span class="text-error font-label-sm text-label-sm">@Html.ValidationMessage("rating")</span>
+        </div>
+
+        <div>
+            <label for="comment" class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Your review (optional)</label>
+            <textarea id="comment" name="comment" rows="4" maxlength="500" placeholder="Tell other patients about your experience"
+                      class="w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container">@Model.Comment</textarea>
+            <span class="text-error font-label-sm text-label-sm">@Html.ValidationMessage("comment")</span>
+            <span class="font-label-sm text-label-sm text-outline">Up to 500 characters. Your review is public and shows your first name and the first letter of your surname.</span>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary shadow-sm">@(Model.IsEdit ? "Update review" : "Submit review")</button>
+    </form>
+</div>

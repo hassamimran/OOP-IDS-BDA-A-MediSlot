@@ -1,0 +1,78 @@
+@model AdminUsersVm
+@{
+    ViewData["Title"] = "Users";
+    const string cls = "w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container";
+    const string err = "text-error font-label-sm text-label-sm";
+}
+
+<h1 class="font-headline-lg text-headline-lg mb-space-md">Users</h1>
+
+<div class="flex flex-wrap gap-2 mb-space-md">
+    @foreach (var (key, label) in new[] { ("all", "All"), ("patient", "Patients"), ("doctor", "Doctors"), ("admin", "Admins") })
+    {
+        <a asp-action="Users" asp-route-role="@key" class="px-4 py-2 rounded-full font-label-md text-label-md @(Model.Role == key ? "bg-primary text-on-primary" : "bg-surface-container-lowest hover:bg-surface-container-high")">@label</a>
+    }
+</div>
+
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto mb-space-lg">
+    <table class="w-full text-left font-body-md text-body-md">
+        <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+            <tr><th class="p-3">Name</th><th class="p-3">Contact</th><th class="p-3">Role</th><th class="p-3">Joined</th><th class="p-3">Status</th><th class="p-3"></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var u in Model.Users)
+        {
+            <tr class="border-t border-surface-container-high">
+                <td class="p-3 font-title-md text-label-md">@u.FullName</td>
+                <td class="p-3"><span class="block">@u.Email</span><span class="text-on-surface-variant font-body-sm text-body-sm">@u.Phone</span></td>
+                <td class="p-3">@(u.IsSuperAdmin ? "Main admin" : u.Role)</td>
+                <td class="p-3 whitespace-nowrap">@u.CreatedAt.ToString("d MMM yyyy")</td>
+                <td class="p-3"><span class="px-2 py-0.5 rounded-full font-label-sm text-label-sm @(u.IsActive ? "bg-secondary-container text-on-secondary-container" : "bg-error-container text-on-error-container")">@(u.IsActive ? "Active" : "Suspended")</span></td>
+                <td class="p-3 text-right">
+                    @if (u.Id != User.GetUserId() && !u.IsSuperAdmin && (u.Role != "Admin" || Model.IsMainAdmin))
+                    {
+                        <form method="post" asp-action="ToggleUser" asp-route-id="@u.Id" asp-route-role="@Model.Role" onsubmit="return confirm('@(u.IsActive ? "Suspend" : "Reactivate") this account?');">
+                            <button class="px-3 py-1.5 rounded-lg border font-label-md text-label-md @(u.IsActive ? "border-error text-error hover:bg-error-container" : "border-outline-variant hover:bg-surface-container-low")">@(u.IsActive ? "Suspend" : "Reactivate")</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.CanAddAdmins)
+{
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+    <h2 class="font-headline-sm text-headline-sm mb-space-sm">Add another admin</h2>
+    <form method="post" asp-action="AddAdmin" class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+        <div>
+            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Full name</label>
+            <input name="Form.FullName" value="@Model.Form.FullName" required maxlength="60" data-name class="@cls" />
+            <span class="@err">@Html.ValidationMessage("Form.FullName")</span>
+        </div>
+        <div>
+            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Email</label>
+            <input name="Form.Email" type="email" value="@Model.Form.Email" required maxlength="254" data-email class="@cls" />
+            <span class="@err">@Html.ValidationMessage("Form.Email")</span>
+        </div>
+        <div>
+            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Mobile number</label>
+            <input name="Form.Phone" value="@Model.Form.Phone" required data-phone inputmode="numeric" maxlength="11" minlength="11" pattern="03[0-9]{9}" class="@cls" />
+            <span class="@err">@Html.ValidationMessage("Form.Phone")</span>
+        </div>
+        <div>
+            <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Password</label>
+            <input name="Form.Password" type="password" required maxlength="64" autocomplete="new-password" data-pw-rules class="@cls" />
+            <span class="@err">@Html.ValidationMessage("Form.Password")</span>
+        </div>
+        <div class="sm:col-span-2"><partial name="~/Views/Account/_PasswordRules.cshtml" /></div>
+        <div class="sm:col-span-2"><button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary">Create admin</button></div>
+    </form>
+</div>
+}
+else
+{
+    <div class="rounded-xl bg-surface-container-low p-space-md font-body-md text-body-md text-on-surface-variant flex items-center gap-2"><span class="material-symbols-outlined">lock</span>Only the main admin can add or suspend other admins.</div>
+}

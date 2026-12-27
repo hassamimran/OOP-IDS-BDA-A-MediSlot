@@ -1,0 +1,44 @@
+@model AdminDoctorsVm
+@{ ViewData["Title"] = "Doctor verification"; }
+
+<h1 class="font-headline-lg text-headline-lg mb-1">Doctor verification</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">Review each application, compare the CNIC and PMDC documents, then approve or reject it. Only verified doctors are visible to patients.</p>
+
+<div class="flex flex-wrap gap-2 mb-space-md">
+    @foreach (var (key, label, count) in new[] { ("pending", "Pending", Model.PendingCount), ("verified", "Verified", Model.VerifiedCount), ("unverified", "Unverified", Model.UnverifiedCount) })
+    {
+        <a asp-action="Doctors" asp-route-tab="@key" class="px-4 py-2 rounded-full font-label-md text-label-md @(Model.Tab == key ? "bg-primary text-on-primary" : "bg-surface-container-lowest hover:bg-surface-container-high")">@label (@count)</a>
+    }
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg text-center text-on-surface-variant shadow-sm">Nothing here.</div>
+}
+else
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto">
+        <table class="w-full text-left font-body-md text-body-md">
+            <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+                <tr><th class="p-3">Doctor</th><th class="p-3">PMDC no.</th><th class="p-3">PMDC valid until</th><th class="p-3">Hospital / clinic</th><th class="p-3">@(Model.Tab == "pending" ? "Submitted" : "Account")</th><th class="p-3"></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var d in Model.Items)
+            {
+                <tr class="border-t border-surface-container-high">
+                    <td class="p-3"><span class="block font-title-md text-label-md">@d.FullName</span><span class="text-on-surface-variant font-body-sm text-body-sm">@d.Specialty.Name</span></td>
+                    <td class="p-3 whitespace-nowrap">@d.PmdcNumber</td>
+                    <td class="p-3 whitespace-nowrap">@d.PmdcExpiry.ToString("d MMM yyyy")</td>
+                    <td class="p-3">@d.Hospital.Name<span class="block text-on-surface-variant font-body-sm text-body-sm">@d.Hospital.City@(d.Hospital.IsClinic ? " - clinic" : "")</span></td>
+                    <td class="p-3 whitespace-nowrap">
+                        @if (Model.Tab == "pending") { @d.SubmittedAt.ToString("d MMM, h:mm tt") }
+                        else if (Model.Tab == "unverified") { <span class="text-on-surface-variant">No account</span> }
+                        else { <span class="@(d.User is { IsActive: false } ? "text-error" : "")">@(d.User is { IsActive: false } ? "Suspended" : "Active")</span> }
+                    </td>
+                    <td class="p-3 text-right"><a asp-action="Review" asp-route-id="@d.Id" class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary">@(Model.Tab == "pending" ? "Review" : "View")</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,143 @@
+@model DoctorListVm
+@{
+    ViewData["Title"] = "Find Doctors";
+    var f = Model.Filter;
+    string PageUrl(int p) => Url.Action("Index", "Doctors", new
+    {
+        q = f.Q, specialtyId = f.SpecialtyId, hospitalId = f.HospitalId,
+        availableToday = f.AvailableToday ? "true" : null, sort = f.Sort, page = p
+    })!;
+    const string input = "w-full bg-surface-container-low rounded-lg py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-primary-container";
+}
+
+<div class="max-w-[1280px] mx-auto px-margin pt-space-md">
+    <partial name="_Banner" model='("Find your doctor in Lahore", "Search by illness, doctor or hospital. Every doctor is PMDC verified.", "stethoscope")' />
+</div>
+<section class="bg-surface-container-low/60 py-space-lg mt-space-md">
+    <div class="max-w-[1280px] mx-auto px-margin">
+        <form method="get" asp-action="Index" class="bg-surface-container-lowest rounded-xl shadow-md p-space-md grid grid-cols-1 md:grid-cols-12 gap-space-sm items-end">
+            <div class="md:col-span-4">
+                <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Doctor, illness or hospital</label>
+                <input name="q" value="@f.Q" placeholder="Search..." class="@input" />
+            </div>
+            <div class="md:col-span-3">
+                <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Specialty</label>
+                <select name="specialtyId" class="@input">
+                    <option value="">All</option>
+                    @foreach (var s in Model.Specialties) { <option value="@s.Id" selected="@(f.SpecialtyId == s.Id)">@s.Name</option> }
+                </select>
+            </div>
+            <div class="md:col-span-3">
+                <label class="font-label-sm text-label-sm text-on-surface-variant block mb-1">Hospital / clinic</label>
+                <select name="hospitalId" class="@input">
+                    <option value="">All</option>
+                    @foreach (var h in Model.Hospitals) { <option value="@h.Id" selected="@(f.HospitalId == h.Id)">@h.Name</option> }
+                </select>
+            </div>
+            <div class="md:col-span-3 flex items-center gap-2">
+                <label class="flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-low font-label-md text-label-md cursor-pointer">
+                    <input type="checkbox" name="availableToday" value="true" checked="@f.AvailableToday" class="accent-[#006a69]" />
+                    <span class="material-symbols-outlined text-[18px] text-primary">today</span>Available today
+                </label>
+            </div>
+            <div class="md:col-span-3 flex items-center gap-2">
+                <span class="font-body-sm text-body-sm text-on-surface-variant">Sort:</span>
+                <select name="sort" class="@input">
+                    <option value="rating" selected="@(f.Sort == "rating")">Highest rated</option>
+                    <option value="fee_low" selected="@(f.Sort == "fee_low")">Fee: low to high</option>
+                    <option value="fee_high" selected="@(f.Sort == "fee_high")">Fee: high to low</option>
+                    <option value="experience" selected="@(f.Sort == "experience")">Most experienced</option>
+                </select>
+            </div>
+            <div class="md:col-span-3">
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary transition-colors flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[20px]">manage_search</span>Search
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="max-w-[1280px] mx-auto px-margin py-space-lg">
+    <p class="font-body-md text-body-md text-on-surface-variant mb-space-md"><strong class="text-on-surface">@Model.Total</strong> doctor@(Model.Total == 1 ? "" : "s") found</p>
+
+    @if (!Model.Doctors.Any())
+    {
+        <div class="bg-surface-container-lowest rounded-xl p-space-xl text-center shadow-sm">
+            <span class="material-symbols-outlined text-[48px] text-outline">search_off</span>
+            <h2 class="font-headline-sm text-headline-sm mt-2">No doctors match your search</h2>
+            <a asp-action="Index" class="inline-block mt-space-sm px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md">Clear filters</a>
+        </div>
+    }
+
+    <div class="flex flex-col gap-space-md">
+        @foreach (var c in Model.Doctors)
+        {
+            var d = c.Doctor;
+            <article class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col lg:flex-row gap-space-lg justify-between relative overflow-hidden">
+                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-primary"></div>
+                <div class="flex flex-col sm:flex-row gap-space-md flex-1">
+                    <div class="w-28 h-28 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline-lg text-headline-lg flex-shrink-0">@Format.Initials(d.FullName)</div>
+                    <div class="flex flex-col gap-space-xs flex-1">
+                        <div class="flex flex-wrap items-center gap-space-xs">
+                            <a asp-action="Details" asp-route-id="@d.Id" class="font-headline-sm text-headline-sm hover:text-primary transition-colors">@d.FullName</a>
+                            <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">@d.ExperienceYears yrs exp.</span>
+                            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">@d.Specialty.Name</span>
+                        </div>
+                        <p class="font-title-md text-label-md text-primary">@d.Title</p>
+                        <p class="font-body-sm text-body-sm text-on-surface-variant">@d.Qualifications</p>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+                            <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-outline text-[18px]">local_hospital</span><span class="text-on-surface font-medium">@d.Hospital.Name@{ var extra = d.Locations.Count(l => l.IsActive) - 1; } @(extra > 0 ? $"+ {extra} more location{(extra == 1 ? "" : "s")}" : "")</span></span>
+                            <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-outline text-[18px]">near_me</span>@d.Hospital.City</span>
+                        </div>
+                        <div class="flex items-center gap-1 bg-surface-container-low px-2.5 py-1 rounded-md w-fit">
+                            <span class="material-symbols-outlined text-tertiary-container text-[18px]" style="font-variation-settings:'FILL' 1;">star</span>
+                            <span class="font-title-md text-label-md">@d.Rating.ToString("0.0")</span>
+                            <span class="text-outline text-label-sm">(@d.ReviewCount reviews)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:w-80 flex flex-col justify-between bg-surface-container-low p-space-md rounded-xl gap-space-md">
+                    <div class="flex flex-col gap-space-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Consultation fee</span>
+                            <span class="font-headline-sm text-headline-sm">@Format.Pkr(d.Fee)</span>
+                        </div>
+                        @if (c.NextSlots.Any())
+                        {
+                            var next = c.NextSlots[0];
+                            <div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-2 rounded-lg">
+                                <span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+                                <span class="font-title-md text-label-sm">Next: @Format.Day(next.Start), @Format.Time(next.Start)</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                @foreach (var chip in c.NextSlots)
+                                {
+                                    <a asp-action="Details" asp-route-id="@d.Id" asp-route-slotId="@chip.Id"
+                                       class="py-2 px-2 rounded-lg bg-surface-container-lowest hover:bg-primary hover:text-on-primary transition-colors font-label-sm text-label-sm text-center">@Format.Day(chip.Start), @Format.Time(chip.Start)</a>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="px-3 py-2 rounded-lg bg-error-container text-on-error-container font-label-sm text-label-sm">No slots available this week</div>
+                        }
+                    </div>
+                    <a asp-action="Details" asp-route-id="@d.Id" class="py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary transition-all shadow-sm flex items-center justify-center gap-1.5">
+                        View profile &amp; book<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                    </a>
+                </div>
+            </article>
+        }
+    </div>
+
+    @if (Model.Pages > 1)
+    {
+        <div class="flex items-center justify-center gap-space-md mt-space-lg font-label-md text-label-md">
+            @if (f.Page > 1) { <a href="@PageUrl(f.Page - 1)" class="px-4 py-2 rounded-lg bg-surface-container-lowest shadow-sm hover:bg-surface-container-high">Previous</a> }
+            <span class="text-on-surface-variant">Page @f.Page of @Model.Pages</span>
+            @if (f.Page < Model.Pages) { <a href="@PageUrl(f.Page + 1)" class="px-4 py-2 rounded-lg bg-surface-container-lowest shadow-sm hover:bg-surface-container-high">Next</a> }
+        </div>
+    }
+</section>

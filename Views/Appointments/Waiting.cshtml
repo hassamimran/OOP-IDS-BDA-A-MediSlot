@@ -1,0 +1,59 @@
+@model PaymentWaitVm
+@{
+    ViewData["Title"] = "Approve payment";
+    var p = Model.Payment;
+    var a = Model.Appointment;
+    var last4 = p.SenderAccount.Length > 4 ? p.SenderAccount[^4..] : p.SenderAccount;
+    bool pending = p.Status == PaymentRequestStatus.Pending && p.ExpiresAt > DateTime.Now;
+}
+
+<div class="max-w-xl mx-auto px-margin py-space-xl">
+    <div class="bg-surface-container-lowest rounded-xl shadow-md p-space-xl text-center flex flex-col items-center gap-space-sm">
+        @if (pending)
+        {
+            <span class="w-16 h-16 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center animate-pulse"><span class="material-symbols-outlined text-[36px]">smartphone</span></span>
+            <span class="px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md">Payment in process</span>
+            <h1 class="font-headline-lg text-headline-lg">Check your @Model.AppName to approve the payment</h1>
+            <p class="font-body-md text-body-md text-on-surface-variant">We sent a request of <strong>@Format.Pkr(p.Amount)</strong> to your @p.Method account ending <strong>@last4</strong>. Open the app and approve it. This page updates by itself once you do.</p>
+            <span class="flex items-center gap-2 px-3 py-2 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md">
+                <span class="material-symbols-outlined text-[18px]">timer</span>Request expires in <strong data-countdown="@Model.SecondsLeft">--:--</strong>
+            </span>
+            <div class="font-body-sm text-body-sm text-on-surface-variant">@a.Doctor.FullName - @Format.Full(a.Slot.StartTime)</div>
+            <a asp-action="Payment" asp-route-id="@a.Id" class="font-label-md text-label-md text-primary hover:underline">Use different account details</a>
+
+            @if (Model.Simulate)
+            {
+                <div class="w-full mt-space-sm rounded-xl border-2 border-dashed border-outline-variant p-space-md text-left">
+                    <p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Confirm your @p.Method payment request below.</p>
+                    <div class="flex gap-2">
+                        <form method="post" asp-action="DemoRespond" asp-route-id="@p.Id" asp-route-approve="true"><button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary">Approve payment</button></form>
+                        <form method="post" asp-action="DemoRespond" asp-route-id="@p.Id" asp-route-approve="false"><button class="px-4 py-2 rounded-lg border border-error text-error font-label-md text-label-md hover:bg-error-container">Decline</button></form>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <span class="w-16 h-16 rounded-full bg-error-container text-on-error-container flex items-center justify-center"><span class="material-symbols-outlined text-[36px]">error</span></span>
+            <h1 class="font-headline-lg text-headline-lg">@(p.Status == PaymentRequestStatus.Declined ? "Payment was declined" : "Payment request expired")</h1>
+            <p class="font-body-md text-body-md text-on-surface-variant">No money was taken. You can try again while your slot is still held.</p>
+            <a asp-action="Payment" asp-route-id="@a.Id" class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary">Try again</a>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    @if (pending)
+    {
+        <script>
+            (function () {
+                var url = '@Url.Action("PaymentState", new { id = p.Id })';
+                setInterval(function () {
+                    fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+                        if (d.status !== 'Pending') location.reload();
+                    }).catch(function () { });
+                }, 3000);
+            })();
+        </script>
+    }
+}

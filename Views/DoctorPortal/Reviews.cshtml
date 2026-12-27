@@ -1,0 +1,49 @@
+@model PortalReviewsVm
+@{
+    ViewData["Title"] = "Reviews & ratings";
+    var d = Model.Doctor;
+    var realCount = Model.Reviews.Count;
+}
+
+<h1 class="font-headline-lg text-headline-lg mb-1">Reviews &amp; ratings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">What patients say after their completed visits. New and edited reviews appear here automatically.</p>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md mb-space-lg">
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col items-center justify-center text-center gap-1">
+        <span class="font-headline-lg text-headline-lg">@d.Rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</span>
+        <partial name="_Stars" model="d.Rating" />
+        <span class="font-label-sm text-label-sm text-outline">@d.ReviewCount rating@(d.ReviewCount == 1 ? "" : "s") in total</span>
+    </div>
+    <div class="md:col-span-2 bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-2">
+        <span class="font-title-md text-title-md">Written by patients on MediSlot (@realCount)</span>
+        @for (var i = 5; i >= 1; i--)
+        {
+            var pct = realCount == 0 ? 0 : Model.Counts[i] * 100 / realCount;
+            <div class="flex items-center gap-2 font-body-sm text-body-sm">
+                <span class="w-10">@i star</span>
+                <div class="flex-1 h-2 rounded-full bg-surface-container-high overflow-hidden"><div class="h-2 rounded-full" style="width:@(pct)%;background:#f5a623"></div></div>
+                <span class="w-8 text-right text-on-surface-variant">@Model.Counts[i]</span>
+            </div>
+        }
+    </div>
+</div>
+
+@if (!Model.Reviews.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg text-center text-on-surface-variant shadow-sm">No reviews yet. Patients can rate you after you mark their visit as completed.</div>
+}
+else
+{
+    <div class="flex flex-col gap-space-sm">
+        @foreach (var r in Model.Reviews)
+        {
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2"><partial name="_Stars" model="(double)r.Rating" /><span class="font-title-md text-label-md">@r.Patient.FullName</span></div>
+                    <span class="font-label-sm text-label-sm text-outline">Visit on @r.Appointment.Slot.StartTime.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)@(r.UpdatedAt != null ? " - edited" : "")</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(r.Comment)) { <p class="font-body-md text-body-md mt-2">@r.Comment</p> }
+            </div>
+        }
+    </div>
+}

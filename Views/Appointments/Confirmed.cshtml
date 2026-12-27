@@ -1,0 +1,29 @@
+@model Appointment
+@{ ViewData["Title"] = "Appointment confirmed"; }
+
+<div class="max-w-xl mx-auto px-margin py-space-xl">
+    <div class="bg-surface-container-lowest rounded-xl shadow-md p-space-xl text-center">
+        <span class="w-20 h-20 rounded-full bg-secondary-container text-secondary flex items-center justify-center mx-auto mb-space-md">
+            <span class="material-symbols-outlined text-[48px]" style="font-variation-settings:'FILL' 1;">check_circle</span>
+        </span>
+        <h1 class="font-headline-lg text-headline-lg">@(Model.Status == AppointmentStatus.Cancelled ? "Booking cancelled" : "Appointment confirmed")</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Booking ID <strong class="text-primary">@Model.Token</strong></p>
+
+        <div class="bg-surface-container-low rounded-xl p-space-md mt-space-lg text-left flex flex-col gap-space-sm">
+            <div class="flex items-center gap-3"><span class="material-symbols-outlined text-primary">stethoscope</span>
+                <div><span class="block font-title-md">@Model.Doctor.FullName</span><span class="font-body-sm text-body-sm text-on-surface-variant">@Model.Doctor.Specialty.Name</span></div></div>
+            <div class="flex items-center gap-3"><span class="material-symbols-outlined text-primary">event</span><span class="font-body-md">@Format.Full(Model.Slot.StartTime)</span></div>
+            <div class="flex items-center gap-3"><span class="material-symbols-outlined text-primary">pin_drop</span><span class="font-body-md">@Model.Slot.Location.Hospital.Name, @Model.Slot.Location.Hospital.Address, @Model.Slot.Location.Hospital.City</span></div>
+            @if (ViewBag.Payment is Payment pay)
+            {
+                <div class="flex items-center gap-3"><span class="material-symbols-outlined text-primary">payments</span>
+                    <span class="font-body-md">Paid @Format.Pkr(Model.Fee) via @pay.Method (reference @pay.TransactionId)</span></div>
+            }
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-space-sm mt-space-lg">
+            <a asp-action="Index" class="flex-1 py-3 rounded-lg bg-primary-container text-on-primary font-title-md text-label-md hover:bg-primary">View my appointments</a>
+            <a asp-controller="Home" asp-action="Index" class="flex-1 py-3 rounded-lg bg-surface-container-high text-on-surface font-title-md text-label-md hover:bg-surface-container-highest">Back to home</a>
+        </div>
+    </div>
+</div>

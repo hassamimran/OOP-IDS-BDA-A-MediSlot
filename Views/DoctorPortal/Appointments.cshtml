@@ -1,0 +1,64 @@
+@model PortalAppointmentsVm
+@{ ViewData["Title"] = "Appointments"; }
+
+<h1 class="font-headline-lg text-headline-lg mb-space-md">Appointments</h1>
+
+<div class="flex gap-2 mb-space-md">
+    @foreach (var (key, label) in new[] { ("pending", "Pending"), ("completed", "Completed"), ("cancelled", "Cancelled") })
+    {
+        <a asp-action="Appointments" asp-route-tab="@key"
+           class="px-4 py-2 rounded-full font-label-md text-label-md @(Model.Tab == key ? "bg-primary text-on-primary" : "bg-surface-container-lowest hover:bg-surface-container-high")">@label</a>
+    }
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg text-center text-on-surface-variant shadow-sm">Nothing here.</div>
+}
+else
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto">
+        <table class="w-full text-left font-body-md text-body-md">
+            <thead class="bg-surface-container-low font-label-sm text-label-sm text-outline uppercase">
+                <tr><th class="p-3">Patient</th><th class="p-3">Date &amp; time</th><th class="p-3">Fee</th><th class="p-3">My earning</th><th class="p-3">Payment</th><th class="p-3"></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var a in Model.Items)
+            {
+                var pay = a.PaymentStatus is PaymentStatus.PaidOut or PaymentStatus.Payable ? "bg-secondary-container text-on-secondary-container"
+                        : a.PaymentStatus is PaymentStatus.Refunded or PaymentStatus.RefundDue ? "bg-error-container text-on-error-container"
+                        : "bg-tertiary-fixed text-on-tertiary-fixed";
+                <tr class="border-t border-surface-container-high align-top">
+                    <td class="p-3">
+                        <span class="block font-title-md text-label-md">@a.Patient.FullName</span>
+                        <span class="block font-body-sm text-body-sm text-on-surface-variant">@a.Phone</span>
+                        @if (!string.IsNullOrEmpty(a.Notes)) { <span class="block font-body-sm text-body-sm text-outline">"@a.Notes"</span> }
+                    </td>
+                    <td class="p-3 whitespace-nowrap">@Format.Full(a.Slot.StartTime)<span class="block font-body-sm text-body-sm text-on-surface-variant">@a.Slot.Location.Hospital.Name</span></td>
+                    <td class="p-3">@Format.Pkr(a.Fee)</td>
+                    <td class="p-3 font-title-md text-primary">@Format.Pkr(a.DoctorEarning)</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full font-label-sm text-label-sm @pay">@(a.Status == AppointmentStatus.RescheduleNeeded ? "Patient to reschedule" : a.PaymentStatus switch { PaymentStatus.Held => "Paid by patient", PaymentStatus.Payable => "Payout due", PaymentStatus.PaidOut => "Paid to you", PaymentStatus.RefundDue or PaymentStatus.Refunded => "Refunded to patient", _ => a.PaymentStatus.ToString() })</span></td>
+                    <td class="p-3 text-right">
+                        @if (a.Status == AppointmentStatus.Confirmed && a.Slot.StartTime > DateTime.Now)
+                        {
+                            <form method="post" asp-action="CancelAppointment" asp-route-id="@a.Id" class="flex flex-col gap-1 items-end"
+                                  onsubmit="return confirm('Cancel this appointment? The patient will be asked to pick a new time on the same day. They do not pay again.');">
+                                <input name="reason" required minlength="5" maxlength="150" placeholder="Reason (shown to patient)"
+                                       class="bg-surface-container-low rounded-lg py-1.5 px-2 w-52" />
+                                <button type="submit" class="px-3 py-1.5 rounded-lg border border-error text-error font-label-md text-label-md hover:bg-error-container whitespace-nowrap">Cancel appointment</button>
+                            </form>
+                            <span class="block font-label-sm text-label-sm text-outline mt-1">Complete option opens at visit time</span>
+                        }
+                        else if (a.Status == AppointmentStatus.Confirmed)
+                        {
+                            <form method="post" asp-action="Complete" asp-route-id="@a.Id" onsubmit="return confirm('Mark as completed? MediSlot will pay you the fee minus its commission.');">
+                                <button type="submit" class="px-3 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary whitespace-nowrap">Mark completed</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
