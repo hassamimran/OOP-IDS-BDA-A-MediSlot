@@ -28,13 +28,8 @@ appsettings.json -> "Email": Host, Port, User, Password, From, EnableSsl. Exampl
 (Any SMTP service works: Brevo, SendGrid, Mailgun, your hosting mail.) Keep real passwords out of the file: use `dotnet user-secrets set "Email:Password" "..."`.
 Without Host, no email is sent and the code is printed in the server console. "Email:ShowCodeOnScreen" can show it on the page for demos (default false).
 
-### 2. WhatsApp reminders
-Every minute the app sends ONE reminder to the patient and ONE to the doctor when an appointment starts within the next hour (a reschedule resets it).
-Needs the WhatsApp Business Cloud API (Meta): a Meta business account, a WhatsApp phone number, a permanent access token and one approved message template
-(name `appointment_reminder`, English, category Utility, body: "Hello {{1}}, this is a MediSlot reminder: {{2}} is {{3}}.").
-Fill "WhatsApp": PhoneNumberId and AccessToken. Without them nothing is sent (the console logs "simulated").
 
-### 3. Payments
+### 2. Payments
 JazzCash / Easypaisa: the patient enters the mobile number and the last 6 digits of the CNIC registered on the account, MediSlot sends a payment request to the app, the patient approves it
 there (5 minutes) and the booking is confirmed. Card: the card is charged immediately and the booking is confirmed (no app approval).
 This needs merchant accounts (JazzCash / Easypaisa merchant APIs, and a card gateway such as Safepay or PayFast, or one aggregator for all). Write one class implementing
